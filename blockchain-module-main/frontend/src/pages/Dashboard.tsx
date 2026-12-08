@@ -77,7 +77,7 @@ const Dashboard = () => {
         if (!cancelled) {
           setKpis([
             { label: "Total Inventory Items", value: String(totalItems), icon: Package, color: "text-primary" },
-            { label: "Active Orders", value: String(activeOrders), icon: ClipboardList, color: "text-accent-cyan" },
+            { label: "Active Orders", value: String(activeOrders), icon: ClipboardList, color: "text-primary" },
             { label: "Unresolved Complaints", value: String(unresolvedComplaints), icon: AlertTriangle, color: "text-warning" },
             {
               label: "Outage Risk Today",

@@ -115,8 +115,8 @@ const TrackingList = () => {
           <p className="text-muted-foreground text-sm mt-1">Follow every order from placement to payment.</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setScope("mine")} className={`text-sm px-4 py-2 rounded-lg ${scope === "mine" ? "bg-primary text-white" : "bg-muted/40 text-muted-foreground"}`}>My Orders</button>
-          <button onClick={() => setScope("all")} className={`text-sm px-4 py-2 rounded-lg ${scope === "all" ? "bg-primary text-white" : "bg-muted/40 text-muted-foreground"}`}>All Orders</button>
+          <button onClick={() => setScope("mine")} className={`text-sm px-4 py-2 rounded-lg ${scope === "mine" ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground"}`}>My Orders</button>
+          <button onClick={() => setScope("all")} className={`text-sm px-4 py-2 rounded-lg ${scope === "all" ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground"}`}>All Orders</button>
         </div>
       </div>
 

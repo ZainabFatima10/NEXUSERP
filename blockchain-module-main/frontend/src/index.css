@@ -2,69 +2,175 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Headings only. The project file is a single Regular weight — there is no
+   bold or italic, and `font-synthesis: none` below stops the browser faking one. */
+@font-face {
+  font-family: "Recoleta";
+  src: url("./assets/fonts/Recoleta-RegularDEMO.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
+  /* Every colour in the app comes from these tokens (HSL channels, shadcn
+     convention). Light = "light blue", dark = "dark blue". */
   :root {
-    /* Light "operations" theme — used by the admin app */
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    color-scheme: light;
 
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    --background: 215 100% 98%;
+    --foreground: 219 61% 15%;
 
-    --secondary: 258 83% 62%;
-    --secondary-foreground: 210 40% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 219 61% 15%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 219 61% 15%;
 
-    --muted: 210 40% 95%;
-    --muted-foreground: 215 16% 47%;
+    --border: 213 61% 90%;
+    --input: 213 61% 90%;
+    --ring: 214 76% 48%;
 
-    --success: 152 69% 36%;
-    --success-foreground: 210 40% 98%;
+    /* Tinted surface between background and border */
+    --muted: 214 73% 95%;
+    --muted-foreground: 218 21% 41%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 26 40% 15%;
+    --primary: 214 76% 48%;
+    --primary-foreground: 0 0% 100%;
 
-    --border: 214 32% 90%;
+    /* Decorative only in light mode (≈2:1 on white) — never body text */
+    --accent: 198 93% 60%;
 
-    --accent-cyan: 191 91% 42%;
-    --accent-green: 160 84% 33%;
-    --accent-violet: 258 83% 62%;
-    --accent-amber: 38 92% 50%;
+    --success: 142 72% 29%;
+    --success-foreground: 0 0% 100%;
 
-    /* Dark sidebar, used inside the (light) admin shell */
-    --sidebar: 222 55% 12%;
-    --sidebar-foreground: 210 30% 92%;
-    --sidebar-muted: 215 20% 65%;
-    --sidebar-border: 222 40% 20%;
+    --warning: 26 90% 37%;
+    --warning-foreground: 0 0% 100%;
+
+    --destructive: 0 66% 47%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Derived helpers */
+    --shadow: 219 61% 15%;
+    --shadow-strength: 1;
+    --gradient-from: 214 76% 48%;
+    --gradient-to: 214 76% 40%;
+    --auth-from: 214 76% 48%;
+    --auth-to: 198 93% 60%;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --background: 220 65% 9%;
+    --foreground: 219 100% 95%;
+
+    --card: 220 58% 14%;
+    --card-foreground: 219 100% 95%;
+
+    --popover: 218 53% 18%;
+    --popover-foreground: 219 100% 95%;
+
+    --border: 218 46% 26%;
+    --input: 218 46% 26%;
+    --ring: 214 100% 65%;
+
+    --muted: 218 53% 18%;
+    --muted-foreground: 218 35% 72%;
+
+    --primary: 214 100% 65%;
+    --primary-foreground: 220 75% 9%;
+
+    --accent: 188 86% 53%;
+
+    --success: 142 69% 58%;
+    --success-foreground: 220 75% 9%;
+
+    --warning: 43 96% 56%;
+    --warning-foreground: 220 75% 9%;
+
+    --destructive: 0 91% 71%;
+    --destructive-foreground: 220 75% 9%;
+
+    --shadow: 220 75% 4%;
+    --shadow-strength: 3;
+    --gradient-from: 214 100% 65%;
+    --gradient-to: 188 86% 53%;
+    --auth-from: 218 53% 18%;
+    --auth-to: 220 65% 9%;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Manrope", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: "Recoleta", "Manrope", sans-serif;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.25);
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Form controls: themed focus, native pickers and browser autofill */
+  input, textarea, select {
+    accent-color: hsl(var(--primary));
+  }
+  input:focus-visible, textarea:focus-visible {
+    outline: none;
+  }
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+    box-shadow: 0 0 0 1000px hsl(var(--muted)) inset;
+    transition: background-color 9999s ease-out 0s;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.7;
+    border-radius: 6px;
+    padding: 2px;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background-color: hsl(var(--primary) / 0.12);
   }
 }
 
-* {
-  border-color: hsl(var(--border));
+/* Smooth colour cross-fade, applied by ThemeProvider only while switching */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, fill 0.3s ease, stroke 0.3s ease !important;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: "Manrope", sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: "Chakra Petch", sans-serif;
-}
-
-::selection {
-  background-color: hsl(var(--primary) / 0.25);
-}
-
-/* Slim, quiet scrollbars used throughout the admin app */
+/* Slim, quiet scrollbars */
 .scroll-thin::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -76,75 +182,134 @@ h1, h2, h3, h4, h5, h6 {
   background-color: hsl(var(--border));
   border-radius: 999px;
 }
-body {
-  scrollbar-width: thin;
-}
 
-/* ── Shared component classes (admin app) ─────────────────────────── */
+/* ── Shared component classes ─────────────────────────────────────── */
 
 .glass-card {
-  background: white;
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  border-radius: 18px;
   border: 1px solid hsl(var(--border));
+  box-shadow:
+    0 1px 2px hsl(var(--shadow) / calc(0.04 * var(--shadow-strength))),
+    0 8px 24px -12px hsl(var(--shadow) / calc(0.1 * var(--shadow-strength)));
 }
 
 .glow-cyan {
-  box-shadow: 0 0 0 1px hsl(var(--accent-cyan) / 0.3), 0 12px 32px -12px hsl(var(--accent-cyan) / 0.4);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.3), 0 12px 32px -12px hsl(var(--primary) / 0.4);
 }
 
 .glow-cyan-hover {
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 .glow-cyan-hover:hover {
-  box-shadow: 0 0 0 1px hsl(var(--accent-cyan) / 0.25), 0 12px 28px -14px hsl(var(--accent-cyan) / 0.35);
-  transform: translateY(-1px);
+  border-color: hsl(var(--primary) / 0.45);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.2), 0 16px 32px -16px hsl(var(--primary) / 0.45);
+  transform: translateY(-2px);
 }
 
+/* Pill-shaped primary button */
 .btn-navy {
   background-color: hsl(var(--primary));
-  color: white;
-  border-radius: 10px;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  color: hsl(var(--primary-foreground));
+  border-radius: 999px;
+  box-shadow: 0 8px 20px -10px hsl(var(--primary) / 0.7);
+  transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
-.btn-navy:hover {
-  opacity: 0.92;
+.btn-navy:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 12px 24px -10px hsl(var(--primary) / 0.8);
 }
-.btn-navy:active {
-  transform: scale(0.98);
+.btn-navy:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn-navy:disabled {
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
-/* ── Marketing site (dark, "grid" identity) ───────────────────────── */
+/* Data tables */
+table thead th {
+  font-weight: 600;
+}
+tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+/* ── Auth screens ─────────────────────────────────────────────────── */
+
+.auth-bg {
+  background:
+    radial-gradient(60% 60% at 15% 10%, hsl(var(--accent) / 0.35), transparent 70%),
+    linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.75) 45%, hsl(var(--accent) / 0.8) 100%);
+}
+.dark .auth-bg {
+  background:
+    radial-gradient(60% 60% at 15% 10%, hsl(var(--primary) / 0.35), transparent 70%),
+    linear-gradient(135deg, hsl(var(--background)) 0%, hsl(var(--popover)) 55%, hsl(var(--primary) / 0.45) 100%);
+}
+
+/* Floating gradient card that holds the form */
+.auth-card {
+  background: linear-gradient(160deg, hsl(var(--card)) 0%, hsl(var(--muted)) 100%);
+  border: 1px solid hsl(var(--border));
+  border-radius: 28px;
+  box-shadow:
+    0 30px 60px -30px hsl(var(--primary) / 0.55),
+    0 2px 6px hsl(var(--shadow) / calc(0.06 * var(--shadow-strength)));
+}
+
+.auth-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--input));
+  color: hsl(var(--foreground));
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.auth-input::placeholder {
+  color: hsl(var(--muted-foreground) / 0.7);
+}
+.auth-input:hover {
+  border-color: hsl(var(--primary) / 0.5);
+}
+.auth-input:focus {
+  outline: none;
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.18);
+}
+.auth-input[aria-invalid="true"] {
+  border-color: hsl(var(--destructive));
+  box-shadow: 0 0 0 4px hsl(var(--destructive) / 0.15);
+}
+
+/* ── Marketing site ───────────────────────────────────────────────── */
 
 .marketing {
-  background-color: #050b18;
-  color: #e7edf7;
-  font-family: "Manrope", sans-serif;
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
 }
 
-.marketing h1,
-.marketing h2,
-.marketing h3,
-.marketing h4 {
-  font-family: "Chakra Petch", sans-serif;
-}
-
-/* Circuit / transmission-grid backdrop for the hero */
+/* Circuit / transmission-grid backdrop */
 .grid-bg {
   background-image:
-    linear-gradient(hsl(210 60% 90% / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(210 60% 90% / 0.06) 1px, transparent 1px);
+    linear-gradient(hsl(var(--primary) / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--primary) / 0.09) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
 }
 
 .hero-glow {
-  background: radial-gradient(60% 50% at 50% 0%, hsl(221 83% 53% / 0.35), transparent 70%),
-    radial-gradient(35% 35% at 85% 15%, hsl(191 91% 42% / 0.25), transparent 70%);
+  background:
+    radial-gradient(60% 50% at 50% 0%, hsl(var(--primary) / 0.28), transparent 70%),
+    radial-gradient(35% 35% at 85% 15%, hsl(var(--accent) / 0.25), transparent 70%);
 }
 
 .gradient-text {
-  background: linear-gradient(92deg, #7fd8ff 0%, #6fa8ff 45%, #a48bff 100%);
+  background: linear-gradient(92deg, hsl(var(--gradient-from)) 0%, hsl(var(--gradient-to)) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -155,19 +320,22 @@ body {
 }
 
 .current-line {
-  background: linear-gradient(90deg, transparent, #6fa8ff, #7fd8ff, transparent);
+  background: linear-gradient(90deg, transparent, hsl(var(--primary)), hsl(var(--accent)), transparent);
   background-size: 200% 100%;
   animation: flow-x 3s linear infinite;
 }
 
 .marketing-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 20px;
+  box-shadow: 0 10px 30px -18px hsl(var(--shadow) / calc(0.14 * var(--shadow-strength)));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .marketing-card:hover {
-  border-color: rgba(127, 216, 255, 0.35);
+  border-color: hsl(var(--primary) / 0.45);
+  box-shadow: 0 18px 40px -20px hsl(var(--primary) / 0.45);
 }
 
 .noise-overlay {

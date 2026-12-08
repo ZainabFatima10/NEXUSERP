@@ -110,7 +110,7 @@ const VendorCatalogue = () => {
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     onClick={(e) => { e.stopPropagation(); createOrderWithVendor(v); }}
-                    className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-primary text-white hover:opacity-90"
+                    className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90"
                   >
                     <ShoppingCart size={13} /> Create Order
                   </button>

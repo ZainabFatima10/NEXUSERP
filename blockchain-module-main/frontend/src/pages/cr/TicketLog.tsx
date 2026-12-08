@@ -178,7 +178,7 @@ const TicketLog = () => {
                     {t.status}
                   </span>
                   {t.vema_triggered && (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-cyan/10 text-accent-cyan">
+                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent/10 text-primary">
                       <Mic size={10} /> VEMA
                     </span>
                   )}

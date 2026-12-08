@@ -220,7 +220,7 @@ const Procurement = () => {
           {
             label: "Contracts Signed",
             value: activeOrders.filter((o) => o.contract_status === "Signed" || o.contract_status === "Executed").length,
-            icon: FileText, color: "text-accent-cyan",
+            icon: FileText, color: "text-primary",
           },
         ].map((k) => (
           <div key={k.label} className="glass-card p-4 flex flex-col justify-between">
@@ -250,7 +250,7 @@ const Procurement = () => {
         ))}
       </div>
 
-      <div className="flex items-start gap-2 glass-card p-3 border-accent-cyan">
+      <div className="flex items-start gap-2 glass-card p-3 border-accent">
         <Info size={16} className="text-primary mt-0.5 flex-shrink-0" />
         <p className="text-xs text-muted-foreground">{banners[tab]}</p>
       </div>

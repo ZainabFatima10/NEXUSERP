@@ -32,7 +32,7 @@ const CHECKLIST_ITEMS: { key: string; label: string }[] = [
 const statusBadge = (status: string) => {
   const map: Record<string, { cls: string; icon: typeof Clock; label: string }> = {
     pending:    { cls: "bg-warning/10 text-warning", icon: Clock, label: "Pending" },
-    needs_info: { cls: "bg-accent-violet/10 text-accent-violet", icon: HelpCircle, label: "Needs Info" },
+    needs_info: { cls: "bg-primary/10 text-primary", icon: HelpCircle, label: "Needs Info" },
     approved:   { cls: "bg-success/10 text-success", icon: CheckCircle2, label: "Approved" },
     rejected:   { cls: "bg-destructive/10 text-destructive", icon: XCircle, label: "Rejected" },
   };
@@ -161,7 +161,7 @@ const VendorApplications = () => {
               key={t.key}
               onClick={() => setTab(t.key)}
               className={`text-sm font-medium px-4 py-2 rounded-lg transition-colors ${
-                tab === t.key ? "bg-primary text-white" : "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                tab === t.key ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground hover:bg-muted/60"
               }`}
             >
               {t.label} {counts[t.key] != null && <span className="ml-1 opacity-70">({counts[t.key]})</span>}
@@ -311,15 +311,15 @@ const VendorApplications = () => {
                   <div className="bg-destructive/10 text-destructive text-sm rounded-lg p-3">Rejected: {detail.rejection_reason}</div>
                 )}
                 {detail.admin_notes && detail.status === "needs_info" && (
-                  <div className="bg-accent-violet/10 text-accent-violet text-sm rounded-lg p-3">Requested info: {detail.admin_notes}</div>
+                  <div className="bg-primary/10 text-primary text-sm rounded-lg p-3">Requested info: {detail.admin_notes}</div>
                 )}
 
                 {(detail.status === "pending" || detail.status === "needs_info") && (
                   <div className="flex gap-2 pt-2 border-t border-border">
-                    <button onClick={handleApprove} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-success text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                    <button onClick={handleApprove} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-success text-success-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
                       Approve
                     </button>
-                    <button onClick={() => setShowRejectModal(true)} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-destructive text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                    <button onClick={() => setShowRejectModal(true)} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-destructive text-destructive-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
                       Reject
                     </button>
                     {detail.status === "pending" && (
@@ -338,7 +338,7 @@ const VendorApplications = () => {
       )}
 
       {showRejectModal && (
-        <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Reject Application</h3>
             <textarea
@@ -348,7 +348,7 @@ const VendorApplications = () => {
             />
             <div className="flex gap-2 justify-end">
               <button onClick={() => setShowRejectModal(false)} className="px-4 py-2 text-sm rounded-lg border border-border">Cancel</button>
-              <button onClick={handleReject} disabled={!rejectReason.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-destructive text-white disabled:opacity-50">
+              <button onClick={handleReject} disabled={!rejectReason.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-destructive text-destructive-foreground disabled:opacity-50">
                 Reject
               </button>
             </div>
@@ -357,7 +357,7 @@ const VendorApplications = () => {
       )}
 
       {showInfoModal && (
-        <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Request More Information</h3>
             <textarea
@@ -367,7 +367,7 @@ const VendorApplications = () => {
             />
             <div className="flex gap-2 justify-end">
               <button onClick={() => setShowInfoModal(false)} className="px-4 py-2 text-sm rounded-lg border border-border">Cancel</button>
-              <button onClick={handleRequestInfo} disabled={!infoNote.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-primary text-white disabled:opacity-50">
+              <button onClick={handleRequestInfo} disabled={!infoNote.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-primary text-primary-foreground disabled:opacity-50">
                 Send
               </button>
             </div>

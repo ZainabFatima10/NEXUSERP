@@ -115,8 +115,8 @@ const DemandPrediction = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
               { label: "Items Forecast", value: data.items.length, icon: Package, color: "text-primary" },
-              { label: "Total Predicted Demand", value: data.total_predicted_demand, icon: TrendingUp, color: "text-accent-cyan" },
-              { label: "Season", value: data.season, icon: CalendarDays, color: "text-accent-violet" },
+              { label: "Total Predicted Demand", value: data.total_predicted_demand, icon: TrendingUp, color: "text-primary" },
+              { label: "Season", value: data.season, icon: CalendarDays, color: "text-primary" },
               { label: "Needs Reorder", value: needingReorder.length, icon: AlertTriangle, color: "text-warning" },
             ].map((kpi) => (
               <div key={kpi.label} className="glass-card p-4">

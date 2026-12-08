@@ -23,8 +23,8 @@ export const LogoMark = ({ size = 32, className = "" }: LogoMarkProps) => (
   >
     <defs>
       <linearGradient id="nexusMarkGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#2F6FED" />
-        <stop offset="100%" stopColor="#22D3EE" />
+        <stop offset="0%" style={{ stopColor: "hsl(var(--primary))" }} />
+        <stop offset="100%" style={{ stopColor: "hsl(var(--accent))" }} />
       </linearGradient>
     </defs>
     {/* Hex lattice node */}
@@ -40,8 +40,8 @@ export const LogoMark = ({ size = 32, className = "" }: LogoMarkProps) => (
       fill="url(#nexusMarkGrad)"
     />
     {/* Lattice corner nodes */}
-    <circle cx="20" cy="2.5" r="1.6" fill="#22D3EE" />
-    <circle cx="20" cy="37.5" r="1.6" fill="#2F6FED" />
+    <circle cx="20" cy="2.5" r="1.6" style={{ fill: "hsl(var(--accent))" }} />
+    <circle cx="20" cy="37.5" r="1.6" style={{ fill: "hsl(var(--primary))" }} />
   </svg>
 );
 
@@ -56,11 +56,11 @@ const Logo = ({ size = 32, showTagline = true, light = true, className = "" }: L
   <div className={`flex items-center gap-2.5 ${className}`}>
     <LogoMark size={size} />
     <div className="min-w-0 leading-tight">
-      <p className={`font-heading font-bold tracking-tight truncate ${light ? "text-white" : "text-foreground"}`} style={{ fontSize: size * 0.42 }}>
+      <p className={`font-heading font-bold tracking-tight truncate ${light ? "text-foreground" : "text-foreground"}`} style={{ fontSize: size * 0.42 }}>
         NEXUS ERP
       </p>
       {showTagline && (
-        <p className={`truncate ${light ? "text-sidebar-muted" : "text-muted-foreground"}`} style={{ fontSize: size * 0.24 }}>
+        <p className={`truncate ${light ? "text-muted-foreground" : "text-muted-foreground"}`} style={{ fontSize: size * 0.24 }}>
           PowerGrid Optimizer
         </p>
       )}

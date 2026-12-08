@@ -18,7 +18,7 @@ const ScrollProgress = () => {
       className="fixed top-0 left-0 right-0 h-[2.5px] origin-left z-[60]"
       style={{
         scaleX,
-        background: "linear-gradient(90deg, #7fd8ff 0%, #6fa8ff 45%, #a48bff 100%)",
+        background: "linear-gradient(90deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%)",
       }}
     />
   );

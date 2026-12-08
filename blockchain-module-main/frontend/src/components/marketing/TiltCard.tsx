@@ -21,7 +21,7 @@ const TiltCard = ({ children, className = "" }: Props) => {
   const rotateY = useSpring(useTransform(mx, [0, 1], [-6, 6]), { stiffness: 200, damping: 20 });
   const glowX = useTransform(mx, (v) => `${v * 100}%`);
   const glowY = useTransform(my, (v) => `${v * 100}%`);
-  const background = useMotionTemplate`radial-gradient(180px circle at ${glowX} ${glowY}, rgba(127,216,255,0.14), transparent 70%)`;
+  const background = useMotionTemplate`radial-gradient(180px circle at ${glowX} ${glowY}, hsl(var(--primary) / 0.14), transparent 70%)`;
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = ref.current?.getBoundingClientRect();

@@ -135,19 +135,19 @@ const Sidebar = ({
       onClick={onCloseMobile}
       title={collapsed ? item.label : undefined}
       className={({ isActive }) =>
-        `relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+        `relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
           isActive
-            ? "bg-primary/15 text-white"
-            : "text-sidebar-muted hover:bg-white/5 hover:text-sidebar-foreground hover:translate-x-0.5"
+            ? "bg-primary/10 text-primary"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground hover:translate-x-0.5"
         }`
       }
     >
       {({ isActive }) => (
         <>
           {isActive && (
-            <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-accent-cyan" />
+            <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-primary" />
           )}
-          <item.icon size={18} className={`flex-shrink-0 ${isActive ? "text-accent-cyan" : ""}`} />
+          <item.icon size={18} className={`flex-shrink-0 ${isActive ? "text-primary" : ""}`} />
           {!collapsed && <span className="truncate flex-1">{item.label}</span>}
           {!!badges[item.to] && (
             <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center flex-shrink-0">
@@ -160,14 +160,14 @@ const Sidebar = ({
   );
 
   const content = (
-    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
+    <div className="flex flex-col h-full bg-card text-foreground border-r border-border">
       {/* Brand */}
-      <div className="flex items-center gap-2 px-4 h-16 flex-shrink-0 border-b border-sidebar-border">
+      <div className="flex items-center gap-2 px-4 h-16 flex-shrink-0 border-b border-border">
         <LogoMark size={30} className="flex-shrink-0" />
         {!collapsed && (
           <div className="min-w-0">
             <p className="text-sm font-heading font-bold leading-tight truncate">NEXUS ERP</p>
-            <p className="text-[10px] text-sidebar-muted leading-tight truncate">{brandSubtitle}</p>
+            <p className="text-[10px] text-muted-foreground leading-tight truncate">{brandSubtitle}</p>
           </div>
         )}
       </div>
@@ -181,12 +181,12 @@ const Sidebar = ({
           return (
             <div key={section.title || idx} className={idx > 0 ? "mt-3" : ""}>
               {section.title && (collapsed ? (
-                idx > 0 && <div className="mx-2 mb-3 border-t border-sidebar-border" />
+                idx > 0 && <div className="mx-2 mb-3 border-t border-border" />
               ) : (
                 <button
                   onClick={() => toggleSection(section.title)}
                   disabled={hasActive}
-                  className="w-full flex items-center gap-2 px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-muted/70 hover:text-sidebar-foreground disabled:hover:text-sidebar-muted/70 transition-colors"
+                  className="w-full flex items-center gap-2 px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70 hover:text-foreground disabled:hover:text-muted-foreground/70 transition-colors"
                   aria-expanded={isOpen}
                 >
                   <span className="flex-1 text-left">{section.title}</span>
@@ -207,17 +207,17 @@ const Sidebar = ({
       </nav>
 
       {/* Footer actions */}
-      <div className="px-3 py-4 border-t border-sidebar-border space-y-1 flex-shrink-0">
+      <div className="px-3 py-4 border-t border-border space-y-1 flex-shrink-0">
         <button
           onClick={onToggle}
-          className="hidden lg:flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-sidebar-muted hover:bg-white/5 hover:text-sidebar-foreground w-full transition-colors"
+          className="hidden lg:flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground w-full transition-colors"
         >
           {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           {!collapsed && <span>Collapse</span>}
         </button>
         <button
           onClick={logout}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-red-300 hover:bg-red-500/10 w-full transition-colors"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-destructive hover:bg-destructive/10 w-full transition-colors"
         >
           <LogOut size={18} />
           {!collapsed && <span>Logout</span>}
@@ -230,7 +230,7 @@ const Sidebar = ({
     <>
       {/* Desktop sidebar */}
       <aside
-        className={`hidden lg:block flex-shrink-0 transition-all duration-200 ${
+        className={`hidden lg:block flex-shrink-0 transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           collapsed ? "w-[76px]" : "w-64"
         }`}
       >
@@ -240,9 +240,9 @@ const Sidebar = ({
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="w-64">{content}</div>
+          <div className="w-64 animate-fade-in">{content}</div>
           <div
-            className="flex-1 bg-black/40 backdrop-blur-sm"
+            className="flex-1 bg-background/80 backdrop-blur-sm"
             onClick={onCloseMobile}
           />
         </div>

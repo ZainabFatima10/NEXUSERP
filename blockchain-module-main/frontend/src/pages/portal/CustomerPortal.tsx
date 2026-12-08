@@ -5,6 +5,7 @@
 // confirmation, files the ticket, speaks the result, and asks whether to
 // log anything else. Typing remains as a silent fallback (same review
 // panel, no speech). See VEMA_PIPELINE.md for the underlying pipeline.
+import ThemeToggle from "@/components/ThemeToggle";
 import { useEffect, useRef, useState } from "react";
 import {
   Mic, Send, Loader2, LogOut, Volume2, Ticket as TicketIcon,
@@ -714,7 +715,7 @@ const CustomerPortal = () => {
 
   return (
     <div className="h-screen overflow-hidden bg-background flex flex-col">
-      <header className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 border-b border-border">
+      <header className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 border-b border-border bg-card/80 backdrop-blur-md">
         <div className="flex items-center gap-2">
           <LogoMark size={28} />
           <div>
@@ -723,6 +724,7 @@ const CustomerPortal = () => {
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <span className="text-sm text-muted-foreground hidden sm:inline">{user?.name}</span>
           <button onClick={logout} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
             <LogOut size={16} /> Logout
@@ -767,7 +769,7 @@ const CustomerPortal = () => {
                 >
                   <p>{t.text}</p>
                   {t.ticketCode && (
-                    <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-white/10">
+                    <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-border">
                       <span className="flex items-center gap-1 text-[11px] font-mono opacity-80">
                         <TicketIcon size={11} /> {t.ticketCode}
                       </span>

@@ -88,7 +88,7 @@ const Complaints = () => {
         <p className="text-muted-foreground text-sm mt-1">VEMA-integrated complaint tracking and resolution.</p>
       </div>
 
-      <div className="flex items-start gap-2 glass-card p-3 border-accent-cyan">
+      <div className="flex items-start gap-2 glass-card p-3 border-accent">
         <Mic size={16} className="text-primary mt-0.5 flex-shrink-0" />
         <p className="text-xs text-muted-foreground">
           Complaints are submitted by customers through <strong className="text-foreground">VEMA</strong> (voice or
@@ -136,7 +136,7 @@ const Complaints = () => {
                     {c.category}
                   </span>
                   {c.vema_triggered && (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-cyan/10 text-accent-cyan">
+                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent/10 text-primary">
                       <Mic size={10} /> VEMA-Triggered
                     </span>
                   )}
@@ -177,7 +177,7 @@ const Complaints = () => {
                   {c.severity}
                 </span>
                 {c.vema_triggered && (
-                  <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-cyan/10 text-accent-cyan">
+                  <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent/10 text-primary">
                     <Mic size={10} /> VEMA-Triggered
                   </span>
                 )}

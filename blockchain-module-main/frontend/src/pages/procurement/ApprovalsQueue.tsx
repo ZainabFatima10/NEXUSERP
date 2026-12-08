@@ -20,8 +20,8 @@ const triggerBadge = (o: ProcurementOrder) =>
   o.below_20pct_trigger || o.trigger_type === "VEMA-Triggered"
     ? { label: "Critical Stock Trigger", cls: "bg-destructive/10 text-destructive" }
     : o.trigger_type === "Auto-Generated (Demand > Stock)"
-      ? { label: "Predicted Shortage", cls: "bg-amber-500/10 text-amber-600" }
-      : { label: "Low Stock Trigger", cls: "bg-amber-500/10 text-amber-600" };
+      ? { label: "Predicted Shortage", cls: "bg-warning/10 text-warning" }
+      : { label: "Low Stock Trigger", cls: "bg-warning/10 text-warning" };
 
 const fmtDate = (v?: string | null) => (v ? new Date(v).toLocaleString() : "—");
 const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -38,7 +38,7 @@ const CardHeader = ({ o, children }: { o: ProcurementOrder; children?: React.Rea
       <span className="text-xs font-mono text-muted-foreground">{o.order_code}</span>
       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
       {others.length > 0 && (
-        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">
+        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-success/10 text-success">
           Lowest price of {others.length + 1} vendors
         </span>
       )}

@@ -26,13 +26,13 @@ const FloatingNodes = () => (
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 1, delay: n.delay }}
-        className="absolute rounded-full bg-accent-cyan node-dot"
+        className="absolute rounded-full bg-accent node-dot"
         style={{
           top: n.top,
           left: n.left,
           width: n.size,
           height: n.size,
-          boxShadow: "0 0 8px 1px rgba(127,216,255,0.6)",
+          boxShadow: "0 0 8px 1px hsl(var(--accent) / 0.6)",
           animationDelay: `${n.delay}s`,
         }}
       />
