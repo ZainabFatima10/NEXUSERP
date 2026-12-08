@@ -1,4 +1,5 @@
 // src/pages/Notifications.tsx
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -184,7 +185,7 @@ const Notifications = () => {
         </div>
 
         <div className="flex gap-2">
-          <select
+          <Select
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
             className="text-xs px-3 py-2 rounded-lg border border-border bg-background"
@@ -194,7 +195,7 @@ const Notifications = () => {
             <option value="success">Success</option>
             <option value="warning">Warning</option>
             <option value="critical">Critical</option>
-          </select>
+          </Select>
           <div className="relative">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input

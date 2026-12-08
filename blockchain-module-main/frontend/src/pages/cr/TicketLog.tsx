@@ -1,4 +1,5 @@
 // src/pages/cr/TicketLog.tsx
+import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Loader2, Mic, Bell, Ticket as TicketIcon, RefreshCw, Plus, Search } from "lucide-react";
 import { Complaint, getComplaints, getComplaintTaxonomy } from "@/services/api";
@@ -102,7 +103,7 @@ const TicketLog = () => {
       </div>
 
       <div className="flex gap-3 flex-wrap items-center">
-        <select
+        <Select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -110,8 +111,8 @@ const TicketLog = () => {
           {STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>{s === "all" ? "All statuses" : s}</option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           value={severity}
           onChange={(e) => setSeverity(e.target.value)}
           className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -119,16 +120,16 @@ const TicketLog = () => {
           {SEVERITY_OPTIONS.map((s) => (
             <option key={s} value={s}>{s === "all" ? "All severities" : s}</option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
         >
           <option value="all">All categories</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select
+        </Select>
+        <Select
           value={order}
           onChange={(e) => setOrder(e.target.value as "recent" | "priority")}
           className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -136,7 +137,7 @@ const TicketLog = () => {
           {ORDER_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
-        </select>
+        </Select>
         <button
           onClick={load}
           disabled={refreshing || loading}

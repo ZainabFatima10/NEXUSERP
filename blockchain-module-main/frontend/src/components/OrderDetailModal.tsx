@@ -1,4 +1,5 @@
 // src/components/OrderDetailModal.tsx
+import { Select } from "@/components/ui/select";
 import { useState, useEffect } from "react";
 import {
   X, Loader2, CheckCircle2, Package, Truck, FileText,
@@ -387,7 +388,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Status</label>
-                      <select
+                      <Select
                         value={ciStatus}
                         onChange={(e) => setCiStatus(e.target.value)}
                         className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -396,11 +397,11 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                         <option>Inspected</option>
                         <option>Accepted</option>
                         <option>Rejected</option>
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Condition</label>
-                      <select
+                      <Select
                         value={ciCond}
                         onChange={(e) => setCiCond(e.target.value as "Good" | "Partial" | "Damaged")}
                         className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -408,7 +409,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                         <option value="Good">Good</option>
                         <option value="Partial">Partial</option>
                         <option value="Damaged">Damaged</option>
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Qty Received</label>

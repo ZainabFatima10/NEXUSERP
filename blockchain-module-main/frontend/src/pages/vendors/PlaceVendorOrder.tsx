@@ -4,6 +4,7 @@
 // Procurement.tsx's item-first internal-inventory reorder flow. Reached via
 // the Vendor Catalogue's "Create Order" button (navigate()-with-state,
 // prefillVendorId) or directly from the sidebar.
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Plus, Trash2, ShoppingCart } from "lucide-react";
@@ -122,10 +123,10 @@ const PlaceVendorOrder = () => {
       <div className="glass-card p-6 space-y-5">
         <div>
           <label className="block text-sm font-medium text-muted-foreground mb-1.5">Vendor</label>
-          <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border">
+          <Select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border">
             <option value="">— Select an approved vendor —</option>
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
+          </Select>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-4">
@@ -162,14 +163,14 @@ const PlaceVendorOrder = () => {
               return (
                 <div key={idx}>
                 <div className="flex items-center gap-2">
-                  <select
+                  <Select
                     value={row.vendor_item_id}
                     onChange={(e) => updateRow(idx, { vendor_item_id: e.target.value })}
                     className="flex-1 px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border"
                   >
                     <option value="">— Select item —</option>
                     {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({formatPKR(i.unit_price)}/{i.unit})</option>)}
-                  </select>
+                  </Select>
                   <input
                     type="number" min={0} step="any" value={row.quantity}
                     onChange={(e) => updateRow(idx, { quantity: e.target.value })}

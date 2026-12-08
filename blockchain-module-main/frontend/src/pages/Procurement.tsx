@@ -1,4 +1,5 @@
 // src/pages/Procurement.tsx
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import {
@@ -274,7 +275,7 @@ const Procurement = () => {
                   </button>
                 )}
               </div>
-              <select
+              <Select
                 value={formItem}
                 onChange={(e) => setFormItem(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -287,7 +288,7 @@ const Procurement = () => {
                       {i.name} (Stock: {i.current_stock} {i.unit})
                     </option>
                   ))}
-              </select>
+              </Select>
               {vendorFilter && items.filter((i) => i.vendor_id === vendorFilter.id).length === 0 && (
                 <p className="text-xs text-warning mt-1.5">
                   {vendorFilter.name} has no items in internal inventory yet — an admin needs to add one

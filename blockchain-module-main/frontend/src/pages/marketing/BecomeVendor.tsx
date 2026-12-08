@@ -1,4 +1,5 @@
 // src/pages/marketing/BecomeVendor.tsx
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -308,10 +309,10 @@ const BecomeVendor = () => {
                 </div>
                 <div>
                   <label className={labelCls}>Employees</label>
-                  <select className={inputCls} value={form.employee_range} onChange={(e) => update("employee_range", e.target.value)}>
-                    <option value="" className="bg-card">Select range</option>
-                    {EMPLOYEE_RANGES.map((r) => <option key={r} value={r} className="bg-card">{r}</option>)}
-                  </select>
+                  <Select className={inputCls} value={form.employee_range} onChange={(e) => update("employee_range", e.target.value)}>
+                    <option value="">Select range</option>
+                    {EMPLOYEE_RANGES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </Select>
                 </div>
                 <div>
                   <label className={labelCls}>Website</label>
@@ -371,10 +372,10 @@ const BecomeVendor = () => {
                 </div>
                 <div>
                   <label className={labelCls}>Province *</label>
-                  <select className={inputCls} value={form.province} onChange={(e) => update("province", e.target.value)}>
-                    <option value="" className="bg-card">Select province</option>
-                    {PK_PROVINCES.map((p) => <option key={p} value={p} className="bg-card">{p}</option>)}
-                  </select>
+                  <Select className={inputCls} value={form.province} onChange={(e) => update("province", e.target.value)}>
+                    <option value="">Select province</option>
+                    {PK_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+                  </Select>
                 </div>
                 <div>
                   <label className={labelCls}>Postal Code</label>
@@ -547,10 +548,10 @@ const BecomeVendor = () => {
                         <td className="py-1.5 pr-2"><input className={inputCls} value={item.name} onChange={(e) => updateRow(idx, { name: e.target.value })} /></td>
                         <td className="py-1.5 pr-2"><input className={inputCls} value={item.sku || ""} onChange={(e) => updateRow(idx, { sku: e.target.value })} /></td>
                         <td className="py-1.5 pr-2">
-                          <select className={inputCls} value={item.category || ""} onChange={(e) => updateRow(idx, { category: e.target.value })}>
-                            <option value="" className="bg-card">—</option>
-                            {categories.map((c) => <option key={c} value={c} className="bg-card">{c}</option>)}
-                          </select>
+                          <Select className={inputCls} value={item.category || ""} onChange={(e) => updateRow(idx, { category: e.target.value })}>
+                            <option value="">—</option>
+                            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                          </Select>
                         </td>
                         <td className="py-1.5 pr-2"><input className={inputCls} value={item.unit} onChange={(e) => updateRow(idx, { unit: e.target.value })} /></td>
                         <td className="py-1.5 pr-2"><input type="number" className={inputCls} value={item.unit_price} onChange={(e) => updateRow(idx, { unit_price: Number(e.target.value) })} /></td>

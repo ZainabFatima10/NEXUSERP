@@ -2,6 +2,7 @@
 // CR / admin — log a complaint on a customer's behalf (walk-in, phone-in).
 // Posts to /api/complaints/manual; the ticket then routes through the same
 // severity tiers as a VEMA-generated one.
+import { Select } from "@/components/ui/select";
 import { useEffect, useMemo, useState } from "react";
 import { X, Loader2, ClipboardList } from "lucide-react";
 import { createManualComplaint, getComplaintTaxonomy } from "@/services/api";
@@ -102,15 +103,15 @@ const LogComplaintModal = ({ onClose, onCreated }: Props) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Category</label>
-              <select value={category} onChange={(e) => onCategoryChange(e.target.value)} className={`${field} mt-1`}>
+              <Select value={category} onChange={(e) => onCategoryChange(e.target.value)} className={`${field} mt-1`}>
                 {Object.keys(taxonomy).map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Subtype</label>
-              <select value={subtype} onChange={(e) => setSubtype(e.target.value)} className={`${field} mt-1`}>
+              <Select value={subtype} onChange={(e) => setSubtype(e.target.value)} className={`${field} mt-1`}>
                 {subtypes.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
 

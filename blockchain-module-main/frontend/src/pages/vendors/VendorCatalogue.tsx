@@ -3,6 +3,7 @@
 // Approved vendors only (enforced server-side too) — browse their catalogue
 // and jump into Place Vendor Order with a vendor preselected, the same
 // navigate()-with-state pattern Inventory -> Procurement already uses.
+import { Select } from "@/components/ui/select";
 import { useEffect, useState, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Search, Building2, MapPin, Clock, ShoppingCart, ChevronDown, ChevronUp } from "lucide-react";
@@ -77,10 +78,10 @@ const VendorCatalogue = () => {
             className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-full"
           />
         </div>
-        <select value={category} onChange={(e) => setCategory(e.target.value)} className="px-3 py-2 text-sm rounded-lg border border-border bg-background">
+        <Select value={category} onChange={(e) => setCategory(e.target.value)} className="px-3 py-2 text-sm rounded-lg border border-border bg-background">
           <option value="">All categories</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        </Select>
       </div>
 
       {loading ? (
