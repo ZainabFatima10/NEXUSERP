@@ -5,7 +5,10 @@ import { Link } from "react-router-dom";
 import {
   CheckCircle2, ChevronRight, ChevronLeft, Upload, Plus, Trash2,
   Loader2, FileText, AlertCircle, Download, PartyPopper,
+  Building2, MapPin, Wallet, Package, ClipboardCheck, Users,
 } from "lucide-react";
+import { motion } from "framer-motion";
+import Lottie from "@/components/Lottie";
 import Navbar from "@/components/marketing/Navbar";
 import Footer from "@/components/marketing/Footer";
 import {
@@ -23,15 +26,15 @@ const DOC_TYPES: { value: string; label: string }[] = [
   { value: "brochure", label: "Brochure (optional)" },
   { value: "authorization_letter", label: "Authorization Letter (optional)" },
 ];
+const STEP_ICONS = [Building2, MapPin, Wallet, FileText, Package, ClipboardCheck];
 const STEPS = ["Company", "Contact & Location", "Commercial Terms", "Documents", "Catalogue", "Review"];
 
 const inputCls =
-  "w-full px-4 py-2.5 rounded-lg bg-muted/60 border border-border text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-accent/50 text-sm";
-const labelCls = "block text-sm font-medium text-muted-foreground mb-1.5";
-const cardCls = "bg-card/80 border border-border rounded-2xl p-6 sm:p-8";
+  "w-full h-11 px-4 rounded-xl bg-background border border-input text-foreground placeholder:text-muted-foreground/70 text-sm transition-[border-color,box-shadow] hover:border-primary/50 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15";
+const labelCls = "block text-xs font-medium text-muted-foreground mb-1.5";
 const chipCls = (active: boolean) =>
   `text-xs px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
-    active ? "bg-accent/20 border-accent/50 text-primary" : "bg-muted/60 border-border text-muted-foreground hover:border-primary/50"
+    active ? "bg-primary/10 border-primary/50 text-primary" : "bg-muted/60 border-border text-muted-foreground hover:border-primary/50"
   }`;
 
 type FormState = Omit<VendorApplicationPayload, "items" | "consent" | "website_hp">;
@@ -204,7 +207,7 @@ const BecomeVendor = () => {
       <div className="marketing min-h-screen">
         <Navbar />
         <div className="max-w-xl mx-auto px-5 pt-40 pb-28 text-center">
-          <PartyPopper className="mx-auto mb-4 text-primary" size={40} />
+          <Lottie name="success" icon={PartyPopper} loop={false} compact className="w-32 mx-auto mb-4" />
           <h1 className="text-2xl font-heading font-bold text-foreground mb-2">Application Received</h1>
           <p className="text-muted-foreground mb-6">
             Your reference number is below. We'll email you the moment a decision is made.
@@ -212,7 +215,7 @@ const BecomeVendor = () => {
           <div className="font-mono text-xl font-bold text-primary bg-muted/60 border border-border rounded-xl py-4 mb-8">
             {result.reference_code}
           </div>
-          <Link to="/" className="inline-block px-6 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90">
+          <Link to="/" className="inline-block px-7 py-2.5 btn-navy text-sm font-medium">
             Back to Home
           </Link>
         </div>
@@ -224,36 +227,52 @@ const BecomeVendor = () => {
   return (
     <div className="marketing min-h-screen">
       <Navbar />
-      <div className="max-w-3xl mx-auto px-5 pt-32 pb-28">
-        <div className="text-center mb-10">
-          <h1 className="text-3xl sm:text-4xl font-heading font-bold text-foreground mb-3">Become a Vendor</h1>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            Apply to supply NEXUS ERP's procurement network. No account needed — once approved,
-            order requests come straight to your inbox with a one-click Accept/Reject.
-          </p>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-24">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-[28px] border border-border bg-card shadow-pop overflow-hidden"
+        >
+        <div className="flex items-center gap-6 px-6 sm:px-10 py-7 border-b border-border">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-3xl sm:text-4xl font-heading font-bold text-foreground mb-2">Become a Vendor</h1>
+            <p className="text-muted-foreground max-w-xl">
+              Apply to supply NEXUS ERP's procurement network. No account needed — once approved,
+              order requests come straight to your inbox with a one-click Accept/Reject.
+            </p>
+          </div>
+          <Lottie name="vendor-handshake" icon={Users} compact className="hidden md:block w-28 flex-shrink-0" />
         </div>
 
-        {/* Stepper */}
-        <div className="flex items-center justify-between mb-10 overflow-x-auto scroll-thin pb-2">
-          {STEPS.map((label, i) => (
-            <div key={label} className="flex items-center flex-shrink-0">
-              <div className="flex flex-col items-center gap-1.5">
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
-                    i < step ? "bg-accent text-primary-foreground" : i === step ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {i < step ? <CheckCircle2 size={16} /> : i + 1}
+        <div className="grid lg:grid-cols-[250px_minmax(0,1fr)]">
+        {/* Stepper — vertical rail on desktop, scrolling row on mobile */}
+        <div className="flex lg:flex-col gap-1 lg:gap-0 overflow-x-auto scroll-thin px-4 py-4 lg:px-0 lg:py-8 border-b lg:border-b-0 lg:border-r border-border">
+          {STEPS.map((label, i) => {
+            const StepIcon = STEP_ICONS[i];
+            return (
+              <div key={label} className="flex lg:flex-row-reverse items-center flex-shrink-0 lg:pr-0">
+                {/* Rail + node */}
+                <div className="hidden lg:flex flex-col items-center self-stretch w-0 relative">
+                  <span className={`absolute top-0 bottom-0 w-px ${i < step ? "bg-primary" : "bg-border"}`} />
+                  <span className={`relative my-auto w-2 h-2 rounded-full border ${i <= step ? "bg-primary border-primary" : "bg-card border-border"}`} />
                 </div>
-                <span className={`text-[11px] whitespace-nowrap ${i === step ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
+                <div className="flex flex-col lg:flex-row-reverse items-center gap-1.5 lg:gap-3 px-2 lg:px-5 lg:py-3.5 lg:flex-1 lg:justify-start">
+                  <div
+                    className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-colors duration-300 ${
+                      i < step ? "bg-primary/15 text-primary" : i === step ? "bg-primary text-primary-foreground shadow-glow-primary" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {i < step ? <CheckCircle2 size={17} /> : <StepIcon size={17} />}
+                  </div>
+                  <span className={`text-[11px] lg:text-sm whitespace-nowrap lg:flex-1 lg:text-right ${i === step ? "text-foreground font-medium" : "text-muted-foreground"}`}>{label}</span>
+                </div>
               </div>
-              {i < STEPS.length - 1 && (
-                <div className={`h-px w-6 sm:w-10 mx-1 ${i < step ? "bg-accent" : "bg-muted"}`} />
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
 
+        <div className="p-5 sm:p-8 lg:p-10 min-w-0">
         {errors.length > 0 && (
           <div className="mb-6 bg-destructive/10 border border-destructive/30 rounded-xl p-4 flex items-start gap-3">
             <AlertCircle size={18} className="text-destructive flex-shrink-0 mt-0.5" />
@@ -263,7 +282,13 @@ const BecomeVendor = () => {
           </div>
         )}
 
-        <div className={cardCls}>
+        <div>
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          >
           {/* STEP 0 — Company */}
           {step === 0 && (
             <div className="space-y-4">
@@ -363,7 +388,7 @@ const BecomeVendor = () => {
               </div>
               <div>
                 <label className={labelCls}>Registered Address *</label>
-                <textarea className={inputCls} rows={2} value={form.address} onChange={(e) => update("address", e.target.value)} />
+                <textarea className={`${inputCls} !h-auto py-2.5`} rows={2} value={form.address} onChange={(e) => update("address", e.target.value)} />
               </div>
               <div className="grid sm:grid-cols-3 gap-4">
                 <div>
@@ -455,7 +480,7 @@ const BecomeVendor = () => {
               {DOC_TYPES.map((dt) => {
                 const existing = documents.find((d) => d.doc_type === dt.value);
                 return (
-                  <div key={dt.value} className="flex items-center justify-between gap-3 bg-muted/60 border border-border rounded-lg px-4 py-3">
+                  <div key={dt.value} className="flex items-center justify-between gap-3 bg-background border border-border rounded-xl px-4 py-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <FileText size={18} className="text-muted-foreground flex-shrink-0" />
                       <div className="min-w-0">
@@ -469,7 +494,7 @@ const BecomeVendor = () => {
                           <Trash2 size={16} />
                         </button>
                       )}
-                      <label className="text-xs font-medium px-3 py-1.5 rounded-lg bg-muted hover:bg-muted cursor-pointer text-foreground">
+                      <label className="text-xs font-medium px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 cursor-pointer text-primary transition-colors">
                         {existing ? "Replace" : "Upload"}
                         <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={handleDocUpload(dt.value)} />
                       </label>
@@ -574,17 +599,17 @@ const BecomeVendor = () => {
             <div className="space-y-5">
               <h2 className="text-lg font-heading font-bold text-foreground mb-1">Review &amp; Submit</h2>
               <div className="grid sm:grid-cols-2 gap-4 text-sm">
-                <div className="bg-muted/60 rounded-lg p-4">
+                <div className="bg-background border border-border rounded-xl p-4">
                   <p className="text-muted-foreground text-xs uppercase mb-1">Company</p>
                   <p className="text-foreground">{form.legal_company_name} ({form.business_type})</p>
                   <p className="text-muted-foreground">{form.city}, {form.province}</p>
                 </div>
-                <div className="bg-muted/60 rounded-lg p-4">
+                <div className="bg-background border border-border rounded-xl p-4">
                   <p className="text-muted-foreground text-xs uppercase mb-1">Contact</p>
                   <p className="text-foreground">{form.contact_name}</p>
                   <p className="text-muted-foreground">{form.order_email} · {form.mobile}</p>
                 </div>
-                <div className="bg-muted/60 rounded-lg p-4 sm:col-span-2">
+                <div className="bg-background border border-border rounded-xl p-4 sm:col-span-2">
                   <p className="text-muted-foreground text-xs uppercase mb-1">Catalogue</p>
                   <p className="text-foreground">{items.length} item(s) · {documents.length} document(s) attached</p>
                 </div>
@@ -608,13 +633,15 @@ const BecomeVendor = () => {
 
               <button
                 type="button" onClick={handleSubmit} disabled={submitting}
-                className="w-full py-3 font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full h-12 font-semibold btn-navy disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {submitting ? <Loader2 size={16} className="animate-spin" /> : null}
                 Submit Application
               </button>
             </div>
           )}
+
+          </motion.div>
 
           {/* Nav buttons */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
@@ -627,13 +654,16 @@ const BecomeVendor = () => {
             {step < STEPS.length - 1 && (
               <button
                 type="button" onClick={goNext}
-                className="inline-flex items-center gap-1 text-sm font-medium px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90"
+                className="inline-flex items-center gap-1 text-sm font-semibold px-7 h-11 btn-navy"
               >
                 Next <ChevronRight size={16} />
               </button>
             )}
           </div>
         </div>
+        </div>
+        </div>
+        </motion.div>
       </div>
       <Footer />
     </div>
