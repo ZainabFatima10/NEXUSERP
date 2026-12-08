@@ -1,6 +1,8 @@
 # CI
 
-`.github/workflows/ci.yml` runs on every push to any branch, and on demand from the Actions tab.
+`.github/workflows/ci.yml` runs on every push to any branch, every day at 09:00 Pakistan time (04:00 UTC), and on demand from the Actions tab.
+
+The daily run only happens from the default branch (`main`): GitHub ignores schedules in workflow files on other branches. It tests whatever is on `main` at that time, and can start a few minutes late.
 
 ## What it checks
 

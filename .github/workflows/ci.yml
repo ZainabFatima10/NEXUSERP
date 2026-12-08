@@ -1,6 +1,7 @@
 name: CI
 
-# Runs on every push and on demand (Actions tab -> CI -> Run workflow).
+# Runs on every push, every day at 09:00 Pakistan time, and on demand
+# (Actions tab -> CI -> Run workflow).
 #
 # Critical jobs (a failure means the app is broken):
 #   frontend   type check + production build
@@ -16,6 +17,11 @@ name: CI
 on:
   push:
   workflow_dispatch:
+  schedule:
+    # Every day at 09:00 Pakistan time (cron is in UTC: 04:00 UTC = 09:00 PKT).
+    # GitHub only runs schedules from the default branch (main), and may start
+    # a few minutes late when its runners are busy.
+    - cron: "0 4 * * *"
 
 concurrency:
   group: ci-${{ github.ref }}
