@@ -1,7 +1,9 @@
 // src/pages/procurement/ProcurementDashboard.tsx
+import CountUp from "@/components/CountUp";
+import { PageLoader } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingCart, Clock, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { ShoppingCart, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { listOrders, listPendingApprovals, ProcurementOrder } from "@/services/api";
 import { STOCK_RANGES } from "@/lib/stockThresholds";
 
@@ -10,12 +12,12 @@ const StatCard = ({
 }: {
   label: string; value: number; icon: typeof ShoppingCart; tone: string;
 }) => (
-  <div className="glass-card p-4 flex items-center gap-3">
+  <div className="glass-card p-4 flex items-center gap-3 glow-cyan-hover">
     <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${tone}`}>
       <Icon size={18} />
     </div>
     <div>
-      <p className="text-2xl font-heading font-bold leading-tight">{value}</p>
+      <p className="text-2xl font-heading font-bold leading-tight"><CountUp value={value} /></p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
   </div>
@@ -50,9 +52,7 @@ const ProcurementDashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 

@@ -1,7 +1,9 @@
 // src/pages/cr/CRDashboard.tsx
+import CountUp from "@/components/CountUp";
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Clock, CheckCircle2, Bell, Loader2, Mic } from "lucide-react";
+import { AlertTriangle, Clock, CheckCircle2, Bell, Mic } from "lucide-react";
 import { Complaint, getComplaints } from "@/services/api";
 import TicketDetailModal from "@/components/TicketDetailModal";
 
@@ -20,12 +22,12 @@ const StatCard = ({
 }: {
   label: string; value: number; icon: typeof AlertTriangle; tone: string;
 }) => (
-  <div className="glass-card p-4 flex items-center gap-3">
+  <div className="glass-card p-4 flex items-center gap-3 glow-cyan-hover">
     <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${tone}`}>
       <Icon size={18} />
     </div>
     <div>
-      <p className="text-2xl font-heading font-bold leading-tight">{value}</p>
+      <p className="text-2xl font-heading font-bold leading-tight"><CountUp value={value} /></p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
   </div>
@@ -65,9 +67,7 @@ const CRDashboard = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 
@@ -98,7 +98,7 @@ const CRDashboard = () => {
         </div>
 
         {urgent.length === 0 ? (
-          <div className="glass-card p-10 text-center text-muted-foreground text-sm">
+          <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />
             No escalated tickets right now. 🎉
           </div>
         ) : (

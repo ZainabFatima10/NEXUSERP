@@ -2,6 +2,7 @@
 // Shared by /admin/approvals and /procurement/approvals. Pending tab = the
 // approve/reject queue. Approved / Rejected tabs = read-only history of
 // auto-reorders already decided (orders with pm_approval_status set).
+import { PageLoader } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { CheckCircle2, XCircle, Loader2, ShoppingCart, X, Clock, Pencil, type LucideIcon } from "lucide-react";
 import {
@@ -207,9 +208,7 @@ const ApprovalsQueue = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 
@@ -418,7 +417,7 @@ const ApprovalsQueue = () => {
               onChange={(e) => setReason(e.target.value)}
               rows={3}
               placeholder="Reason (optional)…"
-              className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+              className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 text-sm"
             />
             <button
               onClick={handleReject}

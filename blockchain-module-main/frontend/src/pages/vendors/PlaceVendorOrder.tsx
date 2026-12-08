@@ -4,6 +4,7 @@
 // Procurement.tsx's item-first internal-inventory reorder flow. Reached via
 // the Vendor Catalogue's "Create Order" button (navigate()-with-state,
 // prefillVendorId) or directly from the sidebar.
+import { PageLoader } from "@/components/States";
 import { Select } from "@/components/ui/select";
 import { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -108,7 +109,7 @@ const PlaceVendorOrder = () => {
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>;
+    return <PageLoader />;
   }
 
   return (
@@ -123,7 +124,7 @@ const PlaceVendorOrder = () => {
       <div className="glass-card p-6 space-y-5">
         <div>
           <label className="block text-sm font-medium text-muted-foreground mb-1.5">Vendor</label>
-          <Select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border">
+          <Select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors">
             <option value="">— Select an approved vendor —</option>
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           </Select>
@@ -132,20 +133,20 @@ const PlaceVendorOrder = () => {
         <div className="grid sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-muted-foreground mb-1.5">Destination Name *</label>
-            <input value={destinationName} onChange={(e) => setDestinationName(e.target.value)} placeholder="e.g. Main Warehouse" className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border" />
+            <input value={destinationName} onChange={(e) => setDestinationName(e.target.value)} placeholder="e.g. Main Warehouse" className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors" />
           </div>
           <div>
             <label className="block text-sm font-medium text-muted-foreground mb-1.5">City</label>
-            <input value={destinationCity} onChange={(e) => setDestinationCity(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border" />
+            <input value={destinationCity} onChange={(e) => setDestinationCity(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors" />
           </div>
           <div>
             <label className="block text-sm font-medium text-muted-foreground mb-1.5">Requested Delivery</label>
-            <input type="date" value={requestedDate} onChange={(e) => setRequestedDate(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border" />
+            <input type="date" value={requestedDate} onChange={(e) => setRequestedDate(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors" />
           </div>
         </div>
         <div>
           <label className="block text-sm font-medium text-muted-foreground mb-1.5">Address</label>
-          <input value={destinationAddress} onChange={(e) => setDestinationAddress(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border" />
+          <input value={destinationAddress} onChange={(e) => setDestinationAddress(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors" />
         </div>
 
         <div>
@@ -166,7 +167,7 @@ const PlaceVendorOrder = () => {
                   <Select
                     value={row.vendor_item_id}
                     onChange={(e) => updateRow(idx, { vendor_item_id: e.target.value })}
-                    className="flex-1 px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border"
+                    className="flex-1 px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors"
                   >
                     <option value="">— Select item —</option>
                     {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({formatPKR(i.unit_price)}/{i.unit})</option>)}

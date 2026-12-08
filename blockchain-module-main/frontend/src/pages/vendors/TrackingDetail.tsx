@@ -5,6 +5,7 @@
 // arrival / approve & execute / dispute). Admins/PMs viewing someone
 // else's order see everything but the action buttons are hidden — the
 // backend also rejects the calls, this isn't just a UI nicety.
+import { PageLoader } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -208,7 +209,7 @@ const TrackingDetail = () => {
   }, [orderId, load]);
 
   if (loading || !detail) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>;
+    return <PageLoader />;
   }
 
   const { order, items, shipment, events, chain_live_state, chain_txs = [], payment_config } = detail;
@@ -502,7 +503,7 @@ const TrackingDetail = () => {
 
       {/* Approve confirmation modal */}
       {showApproveModal && (
-        <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Approve Receipt?</h3>
             <p className="text-sm text-muted-foreground">
@@ -528,7 +529,7 @@ const TrackingDetail = () => {
 
       {/* Dispute modal */}
       {showDisputeModal && (
-        <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Raise Dispute</h3>
             <textarea value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)} placeholder="What's wrong with this delivery? (sent to the vendor)" rows={3} className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-muted/30" />
@@ -548,7 +549,7 @@ const TrackingDetail = () => {
 
       {/* Resolve dispute modal (admin) */}
       {showResolveModal && (
-        <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Resolve Dispute</h3>
             <div className="flex flex-col gap-2">

@@ -2,8 +2,9 @@
 // Feature B — the "Complaint Categories" reference view. One source of
 // truth (backend taxonomy.py via GET /api/complaints/categories); admin and
 // CR both read this page, nothing duplicates the category list here.
+import { PageLoader } from "@/components/States";
 import { useEffect, useState } from "react";
-import { Loader2, BookOpen, Ticket as TicketIcon } from "lucide-react";
+import { BookOpen, Ticket as TicketIcon } from "lucide-react";
 import { getComplaintCategories, ComplaintCategoryRef } from "@/services/api";
 
 const severityStyle: Record<string, string> = {
@@ -25,9 +26,7 @@ const CategoryReference = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 

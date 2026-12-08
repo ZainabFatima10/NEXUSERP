@@ -4,10 +4,11 @@
 // placement through payment. "My orders" by default; Admin/PM can toggle
 // "All orders" — everyone else would only ever see their own (enforced
 // server-side too, not just hidden in the UI).
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  Loader2, Search, Clock, TruckIcon, AlertTriangle, CheckCircle2, XCircle,
+  Search, Clock, TruckIcon, AlertTriangle, CheckCircle2, XCircle,
   ChevronRight,
 } from "lucide-react";
 import { listTracking, getTrackingSummary, subscribeToNotifications, TrackingOrderRow, TrackingSummary } from "@/services/api";
@@ -145,14 +146,14 @@ const TrackingList = () => {
         <input
           value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder="Search order code or vendor..."
-          className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-full"
+          className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
         />
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>
+        <PageLoader />
       ) : filtered.length === 0 ? (
-        <div className="glass-card p-10 text-center text-muted-foreground text-sm space-y-3">
+        <div className="glass-card p-10 text-center text-muted-foreground text-sm space-y-3"><EmptyArt />
           <p>{orders.length === 0 && scope === "mine" ? "You haven't placed any orders yet." : "No orders match this filter."}</p>
           {orders.length === 0 && scope === "mine" && (
             <button onClick={() => setScope("all")} className="text-sm font-medium text-primary hover:underline">

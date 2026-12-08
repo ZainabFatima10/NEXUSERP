@@ -1,6 +1,7 @@
 // src/pages/OutagePrediction.tsx
+import { PageLoader } from "@/components/States";
 import { useEffect, useState } from "react";
-import { Loader2, Cpu, Clock, MapPin, CloudRain, ListChecks, RefreshCw } from "lucide-react";
+import { Cpu, Clock, MapPin, CloudRain, ListChecks, RefreshCw } from "lucide-react";
 import { getOutageForecast, ForecastDay } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
 
@@ -49,9 +50,7 @@ const OutagePrediction = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 

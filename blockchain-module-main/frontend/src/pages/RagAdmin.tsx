@@ -152,7 +152,7 @@ const RagAdmin = () => {
             onChange={(e) => setTestQuestion(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleTestQuery()}
             placeholder="e.g. How do I report a wrong bill?"
-            className="flex-1 px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className="flex-1 px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
           />
           <button
             onClick={handleTestQuery}

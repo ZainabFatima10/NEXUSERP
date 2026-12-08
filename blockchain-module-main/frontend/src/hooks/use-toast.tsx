@@ -1,4 +1,5 @@
 // src/hooks/use-toast.tsx
+import { AnimatePresence, motion } from "framer-motion";
 import React, { createContext, useCallback, useContext, useRef, useState } from "react";
 
 export interface ToastOptions {
@@ -48,17 +49,23 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
     <ToastContext.Provider value={{ toast }}>
       {children}
       <div
-        className="fixed top-4 right-4 z-[100] flex flex-col gap-2 w-full max-w-sm pointer-events-none"
+        className="fixed top-4 right-4 left-4 sm:left-auto z-[400] flex flex-col gap-2 sm:w-full sm:max-w-sm pointer-events-none"
         aria-live="polite"
         role="region"
         aria-label="Notifications"
       >
+        <AnimatePresence initial={false}>
         {toasts.map((t) => (
-          <div
+          <motion.div
             key={t.id}
+            layout
+            initial={{ opacity: 0, x: 40, scale: 0.96 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 40, scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
             role="status"
             onClick={() => !t.action && dismiss(t.id)}
-            className={`pointer-events-auto glass-card p-4 pr-8 relative animate-slide-up cursor-pointer border-l-4 ${
+            className={`pointer-events-auto rounded-2xl border border-border bg-popover text-popover-foreground shadow-pop p-4 pr-8 relative cursor-pointer border-l-4 ${
               t.variant === "destructive"
                 ? "border-l-destructive"
                 : t.variant === "success"
@@ -92,8 +99,9 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
             >
               ✕
             </button>
-          </div>
+          </motion.div>
         ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

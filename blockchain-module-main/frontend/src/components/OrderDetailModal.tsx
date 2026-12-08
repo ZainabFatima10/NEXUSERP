@@ -391,7 +391,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                       <Select
                         value={ciStatus}
                         onChange={(e) => setCiStatus(e.target.value)}
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                       >
                         <option>Arrived at Warehouse</option>
                         <option>Inspected</option>
@@ -404,7 +404,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                       <Select
                         value={ciCond}
                         onChange={(e) => setCiCond(e.target.value as "Good" | "Partial" | "Damaged")}
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                       >
                         <option value="Good">Good</option>
                         <option value="Partial">Partial</option>
@@ -429,7 +429,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                       <input
                         value={ciLoc}
                         onChange={(e) => setCiLoc(e.target.value)}
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                       />
                     </div>
                   </div>
@@ -439,7 +439,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                       value={ciNotes}
                       onChange={(e) => setCiNotes(e.target.value)}
                       rows={2}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 resize-none"
                       placeholder="Inspection notes, discrepancies, etc."
                     />
                   </div>

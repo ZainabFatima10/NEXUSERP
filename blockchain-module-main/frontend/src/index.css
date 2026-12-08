@@ -228,7 +228,33 @@
   cursor: not-allowed;
 }
 
+/* Staggered entrances for cards and table rows inside the app shell.
+   `backwards` fill + no end transform, so nothing keeps a transform after
+   the animation (a lingering transform would trap position:fixed modals). */
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; }
+}
+main .glass-card,
+main tbody tr {
+  animation: rise-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+main .glass-card:nth-child(2), main tbody tr:nth-child(2) { animation-delay: 40ms; }
+main .glass-card:nth-child(3), main tbody tr:nth-child(3) { animation-delay: 80ms; }
+main .glass-card:nth-child(4), main tbody tr:nth-child(4) { animation-delay: 120ms; }
+main .glass-card:nth-child(5), main tbody tr:nth-child(5) { animation-delay: 160ms; }
+main .glass-card:nth-child(6), main tbody tr:nth-child(6) { animation-delay: 200ms; }
+main .glass-card:nth-child(7), main tbody tr:nth-child(7) { animation-delay: 240ms; }
+main .glass-card:nth-child(8), main tbody tr:nth-child(8) { animation-delay: 280ms; }
+main .glass-card:nth-child(n+9), main tbody tr:nth-child(n+9) { animation-delay: 320ms; }
+
 /* Data tables */
+thead {
+  background-color: hsl(var(--muted) / 0.6);
+}
+tbody tr:hover {
+  background-color: hsl(var(--primary) / 0.05);
+}
 table thead th {
   font-weight: 600;
 }

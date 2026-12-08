@@ -70,7 +70,7 @@ const LogComplaintModal = ({ onClose, onCreated }: Props) => {
     }
   };
 
-  const field = "w-full px-3 py-2 rounded-lg bg-muted/50 border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/50";
+  const field = "w-full px-3 py-2 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15";
 
   return (
     <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={onClose}>

@@ -1,4 +1,5 @@
 // src/pages/Complaints.tsx
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { CheckCircle2, AlertTriangle, Mic, X, Loader2 } from "lucide-react";
 import { Complaint, getComplaints, resolveComplaint } from "@/services/api";
@@ -75,9 +76,7 @@ const Complaints = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 
@@ -120,7 +119,7 @@ const Complaints = () => {
       {tab === "open" && (
         <div className="space-y-3">
           {open.length === 0 && (
-            <div className="glass-card p-10 text-center text-muted-foreground text-sm">
+            <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />
               No open complaints. 🎉
             </div>
           )}
@@ -167,7 +166,7 @@ const Complaints = () => {
       {tab === "resolved" && (
         <div className="space-y-3">
           {resolved.length === 0 && (
-            <div className="glass-card p-10 text-center text-muted-foreground text-sm">No resolved complaints yet.</div>
+            <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />No resolved complaints yet.</div>
           )}
           {resolved.map((c) => (
             <div key={c.id} className="glass-card p-4">
@@ -221,7 +220,7 @@ const Complaints = () => {
               onChange={(e) => setNote(e.target.value)}
               rows={3}
               placeholder="Describe how this was resolved…"
-              className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+              className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 text-sm"
             />
             <button
               onClick={handleResolve}

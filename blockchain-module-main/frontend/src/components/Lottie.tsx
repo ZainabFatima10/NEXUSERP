@@ -42,6 +42,9 @@ const files = import.meta.glob("../assets/lottie/*.{lottie,json}", {
 const findFile = (name: string) =>
   files[`../assets/lottie/${name}.lottie`] ?? files[`../assets/lottie/${name}.json`];
 
+/** True once a local file for this animation has been added. */
+export const hasLottie = (name: LottieName) => !!findFile(name);
+
 const Player = lazy(() =>
   import("@lottiefiles/dotlottie-react").then((m) => ({ default: m.DotLottieReact }))
 );

@@ -1,8 +1,9 @@
 // src/pages/vendors/VendorApplications.tsx
 // Shared across /admin/vendor-applications and /procurement/vendor-applications.
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import {
-  Loader2, Search, CheckCircle2, XCircle, Clock, HelpCircle, FileText,
+  Search, CheckCircle2, XCircle, Clock, HelpCircle, FileText,
   Download, Mail, ShieldCheck,
 } from "lucide-react";
 import {
@@ -174,15 +175,15 @@ const VendorApplications = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search company, reference, email..."
-            className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-64"
+            className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-64"
           />
         </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>
+        <PageLoader />
       ) : applications.length === 0 ? (
-        <div className="glass-card p-10 text-center text-muted-foreground text-sm">No applications in this tab.</div>
+        <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />No applications in this tab.</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-1 space-y-2 max-h-[70vh] overflow-y-auto scroll-thin">
@@ -204,7 +205,7 @@ const VendorApplications = () => {
 
           <div className="lg:col-span-2">
             {detailLoading ? (
-              <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={28} /></div>
+              <PageLoader />
             ) : detail ? (
               <div className="glass-card p-5 space-y-5">
                 <div className="flex items-start justify-between flex-wrap gap-3">
@@ -331,14 +332,14 @@ const VendorApplications = () => {
                 )}
               </div>
             ) : (
-              <div className="glass-card p-10 text-center text-muted-foreground text-sm">Select an application</div>
+              <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />Select an application</div>
             )}
           </div>
         </div>
       )}
 
       {showRejectModal && (
-        <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Reject Application</h3>
             <textarea
@@ -357,7 +358,7 @@ const VendorApplications = () => {
       )}
 
       {showInfoModal && (
-        <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Request More Information</h3>
             <textarea

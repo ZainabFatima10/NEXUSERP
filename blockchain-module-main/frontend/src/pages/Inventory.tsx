@@ -1,10 +1,10 @@
 // src/pages/Inventory.tsx
+import { PageLoader } from "@/components/States";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpDown, Download, Info, RefreshCw,
-  CheckCircle2, AlertTriangle, XCircle, Loader2,
-  Package, TruckIcon, FileCheck, History, ShoppingCart,
+  CheckCircle2, AlertTriangle, XCircle, Package, TruckIcon, FileCheck, History, ShoppingCart,
 } from "lucide-react";
 import {
   getInventoryOverview, listOrders, runInventoryCheck,
@@ -205,9 +205,7 @@ const Inventory = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 

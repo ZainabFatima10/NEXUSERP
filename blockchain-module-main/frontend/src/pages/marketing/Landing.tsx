@@ -1,9 +1,10 @@
 // src/pages/marketing/Landing.tsx
+import Lottie, { hasLottie, LottieName } from "@/components/Lottie";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import {
   Package, CloudLightning, MessageSquare, Bell, ArrowRight, ShieldCheck,
-  FileCheck2, Truck, Mail, PenLine, CheckCircle2, Target, TrendingUp,
+  FileCheck2, Truck, Mail, PenLine, CheckCircle2, Target, TrendingUp, Zap,
 } from "lucide-react";
 import Navbar from "@/components/marketing/Navbar";
 import Footer from "@/components/marketing/Footer";
@@ -28,6 +29,13 @@ const PROBLEM_STATS = [
   { num: 20, prefix: "18–", suffix: "%", label: "transmission & distribution losses" },
   { num: 12, prefix: "8–", suffix: " hrs", label: "typical complaint response backlog" },
 ];
+
+// Decorative animation per module card (used once the local file exists)
+const MODULE_LOTTIE: Record<string, LottieName> = {
+  "Inventory Management": "module-handshake",
+  "Demand Prediction": "module-analytics",
+  "User Complaints (VEMA)": "module-voice",
+};
 
 const MODULES = [
   {
@@ -102,6 +110,9 @@ const Landing = () => {
             variants={stagger}
             className="flex flex-col items-center"
           >
+            <motion.div variants={fadeUp}>
+              <Lottie name="hero-grid" icon={Zap} className="w-36 sm:w-44 mb-6" />
+            </motion.div>
             <motion.span
               variants={fadeUp}
               className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground border border-border rounded-full px-3 py-1.5 mb-6 bg-muted/60"
@@ -127,13 +138,13 @@ const Landing = () => {
             <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center gap-3 mt-9">
               <Link
                 to="/signup"
-                className="w-full sm:w-auto px-6 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-7 py-3 btn-navy text-sm font-semibold flex items-center justify-center gap-2"
               >
                 Customer Portal <ArrowRight size={15} />
               </Link>
               <Link
                 to="/login"
-                className="w-full sm:w-auto px-6 py-3 rounded-lg border border-border text-foreground text-sm font-medium hover:bg-muted transition-colors text-center"
+                className="w-full sm:w-auto px-7 py-3 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:border-primary/50 hover:bg-muted transition-colors text-center"
               >
                 Staff Login
               </Link>
@@ -239,9 +250,13 @@ const Landing = () => {
             {MODULES.map((m) => (
               <motion.div key={m.title} variants={fadeUp}>
                 <TiltCard className="p-6 h-full">
-                  <div className="w-10 h-10 rounded-lg bg-primary/15 text-primary flex items-center justify-center mb-4">
-                    <m.icon size={20} />
-                  </div>
+                  {MODULE_LOTTIE[m.title] && hasLottie(MODULE_LOTTIE[m.title]) ? (
+                    <Lottie name={MODULE_LOTTIE[m.title]} className="w-16 mb-3" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-lg bg-primary/15 text-primary flex items-center justify-center mb-4">
+                      <m.icon size={20} />
+                    </div>
+                  )}
                   <h3 className="font-heading font-semibold text-foreground text-lg">{m.title}</h3>
                   <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{m.desc}</p>
                 </TiltCard>

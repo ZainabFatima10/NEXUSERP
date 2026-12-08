@@ -3,6 +3,7 @@
 // in PKR only: the organisation's payment methods, a ledger of every
 // order's escrow hold -> capture -> vendor payout, and a plain explanation
 // of when each step happens. Backed by ai-module/payments.py.
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useCallback, useEffect, useState, Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -107,7 +108,7 @@ const Payments = () => {
   useEffect(() => { loadTop(); }, [loadTop]);
 
   if (loading || !config || !summary) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>;
+    return <PageLoader />;
   }
 
   const defaultMethod = methods.find((m) => m.is_default);
@@ -310,7 +311,7 @@ const Ledger = ({ onChanged }: { onChanged: () => void }) => {
           <input
             value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Order code or vendor…"
-            className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-full"
+            className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
           />
         </div>
       </div>
@@ -318,7 +319,7 @@ const Ledger = ({ onChanged }: { onChanged: () => void }) => {
       {loading ? (
         <div className="flex items-center justify-center h-40"><Loader2 className="animate-spin text-primary" size={28} /></div>
       ) : rows.length === 0 ? (
-        <div className="glass-card p-10 text-center text-sm text-muted-foreground">No orders match this filter.</div>
+        <div className="glass-card p-10 text-center text-sm text-muted-foreground"><EmptyArt />No orders match this filter.</div>
       ) : (
         <div className="glass-card overflow-x-auto scroll-thin">
           <table className="w-full text-sm min-w-[880px]">
@@ -534,7 +535,7 @@ const RecordTransferModal = ({ orderId, orderCode, amount, vendorName, onClose, 
     }
   };
   return (
-    <ModalPortal><div className="fixed inset-0 bg-background/80 flex items-center justify-center z-50 p-4">
+    <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
         <div className="flex items-start justify-between">
           <h3 className="font-heading font-bold text-lg">Record bank transfer</h3>
@@ -545,11 +546,11 @@ const RecordTransferModal = ({ orderId, orderCode, amount, vendorName, onClose, 
         </p>
         <div>
           <label className="block text-xs font-medium text-muted-foreground mb-1">Bank transaction ID / reference</label>
-          <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. Raast TxID or IBFT reference" className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background font-mono" autoFocus />
+          <input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="e.g. Raast TxID or IBFT reference" className="w-full px-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors font-mono" autoFocus />
         </div>
         <div>
           <label className="block text-xs font-medium text-muted-foreground mb-1">Note (optional)</label>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Sent from HBL corporate portal" className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Sent from HBL corporate portal" className="w-full px-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors" />
         </div>
         <div className="flex gap-2 justify-end">
           <button onClick={onClose} className="px-4 py-2 text-sm rounded-lg border border-border">Cancel</button>
@@ -626,7 +627,7 @@ const Methods = ({ methods, config, onChanged }: { methods: PaymentMethod[]; con
     }
   };
 
-  const inputCls = "w-full px-3 py-2 text-sm rounded-lg border border-border bg-background";
+  const inputCls = "w-full px-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors";
 
   return (
     <div className="space-y-4">
