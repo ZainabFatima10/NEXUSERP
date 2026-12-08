@@ -61,25 +61,25 @@ const InvoiceModal = ({ orderId, onClose, successNote }: Props) => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header — mirrors the PDF's navy band */}
-        <div className="relative bg-navy-900 px-6 py-5 flex items-start justify-between flex-shrink-0">
+        <div className="relative bg-card px-6 py-5 flex items-start justify-between flex-shrink-0">
           <div>
             <div className="flex items-center gap-2">
               <LogoMark size={28} className="flex-shrink-0" />
               <div>
-                <p className="font-heading font-bold text-white leading-tight">NEXUS ERP</p>
-                <p className="text-[10px] text-white/50 leading-tight">PowerGrid Optimizer</p>
+                <p className="font-heading font-bold text-foreground leading-tight">NEXUS ERP</p>
+                <p className="text-[10px] text-muted-foreground leading-tight">PowerGrid Optimizer</p>
               </div>
             </div>
           </div>
           <div className="text-right">
-            <p className="font-heading font-bold text-white text-sm">INVOICE</p>
-            <p className="text-[11px] text-white/50 font-mono mt-0.5">
+            <p className="font-heading font-bold text-foreground text-sm">INVOICE</p>
+            <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
               {invoice?.invoice_number || "…"}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 text-white/60 hover:text-white"
+            className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
           >
             <X size={18} />
           </button>
@@ -189,8 +189,8 @@ const InvoiceModal = ({ orderId, onClose, successNote }: Props) => {
               </div>
 
               {/* Blockchain record */}
-              <div className="flex items-start gap-2 bg-accent-cyan/5 border border-accent-cyan/20 rounded-lg p-3">
-                <ShieldCheck size={16} className="text-accent-cyan mt-0.5 flex-shrink-0" />
+              <div className="flex items-start gap-2 bg-accent/5 border border-accent/20 rounded-lg p-3">
+                <ShieldCheck size={16} className="text-primary mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-xs font-semibold text-foreground">Blockchain Record</p>
                   <p className="text-[11px] font-mono text-muted-foreground break-all mt-0.5">

@@ -1,12 +1,14 @@
 // src/pages/auth/Login.tsx
 import { useState, FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
+import { Eye, EyeOff, LogIn, Loader2, ShieldCheck } from "lucide-react";
+import { motion } from "framer-motion";
 import { LogoMark } from "@/components/Logo";
+import AuthLayout from "@/components/AuthLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROLE_HOME } from "@/components/ProtectedRoute";
 import FieldError from "@/components/FieldError";
-import { validate, required, isEmail, errorInputClass } from "@/lib/validation";
+import { validate, required, isEmail } from "@/lib/validation";
 
 const Login = () => {
   const { login, loading } = useAuth();
@@ -42,20 +44,27 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12 relative overflow-hidden">
-      {/* Subtle grid backdrop, echoes the marketing site identity */}
-      <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
-
-      <div className="w-full max-w-sm relative">
-        <Link to="/" className="flex items-center justify-center gap-2 mb-8">
+    <AuthLayout
+      animation="login-security"
+      formSide="left"
+      animationIcon={ShieldCheck}
+      brand={
+        <Link to="/" className="flex items-center justify-center gap-2 mb-5">
           <LogoMark size={36} />
           <div className="text-left">
             <p className="font-heading font-bold leading-tight">NEXUS ERP</p>
             <p className="text-[10px] text-muted-foreground leading-tight">PowerGrid Optimizer</p>
           </div>
         </Link>
-
-        <div className="glass-card p-7">
+      }
+      footer={
+        <p className="text-center text-xs text-muted-foreground mt-6">
+          <Link to="/" className="hover:text-foreground">
+            ← Back to nexuserp.com
+          </Link>
+        </p>
+      }
+    >
           <h1 className="text-xl font-heading font-bold text-center">Login</h1>
           <p className="text-sm text-muted-foreground text-center mt-1 mb-6">
             Staff and Customer Portal accounts sign in here — you'll land on the
@@ -64,20 +73,21 @@ const Login = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1.5">Email</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5 pl-4">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => setFieldErrors((f) => ({ ...f, email: validate(email, required("Email is required"), isEmail()) }))}
                 placeholder="admin@nexus.com"
-                className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm ${emailError ? errorInputClass : "border-border"}`}
+                aria-invalid={!!error || !!emailError}
+                className="auth-input"
               />
               <FieldError message={emailError} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1.5">Password</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5 pl-4">Password</label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -85,12 +95,13 @@ const Login = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   onBlur={() => setFieldErrors((f) => ({ ...f, password: validate(password, required("Password is required")) }))}
                   placeholder="••••••••"
-                  className={`w-full px-4 py-2.5 pr-10 rounded-lg bg-muted/50 border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm ${passwordError ? errorInputClass : "border-border"}`}
+                  aria-invalid={!!error || !!passwordError}
+                  className="auth-input pr-11"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -105,7 +116,7 @@ const Login = () => {
                   type="checkbox"
                   checked={remember}
                   onChange={(e) => setRemember(e.target.checked)}
-                  className="rounded border-border"
+                  className="w-3.5 h-3.5 rounded border-border"
                 />
                 Remember me
               </label>
@@ -115,13 +126,21 @@ const Login = () => {
             </div>
 
             {error && (
-              <div className="text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">{error}</div>
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0, x: [0, -5, 5, -3, 3, 0] }}
+                transition={{ duration: 0.35 }}
+                className="text-xs text-destructive bg-destructive/10 border border-destructive/30 rounded-2xl px-4 py-2.5"
+              >
+                {error}
+              </motion.div>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 font-semibold btn-navy flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full h-12 font-semibold btn-navy flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {loading ? <Loader2 size={16} className="animate-spin" /> : <LogIn size={16} />}
               Login
@@ -134,15 +153,7 @@ const Login = () => {
               Sign up
             </Link>
           </p>
-        </div>
-
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          <Link to="/" className="hover:text-foreground">
-            ← Back to nexuserp.com
-          </Link>
-        </p>
-      </div>
-    </div>
+    </AuthLayout>
   );
 };
 

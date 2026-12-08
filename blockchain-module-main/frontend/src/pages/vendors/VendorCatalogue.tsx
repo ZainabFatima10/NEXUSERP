@@ -3,6 +3,8 @@
 // Approved vendors only (enforced server-side too) — browse their catalogue
 // and jump into Place Vendor Order with a vendor preselected, the same
 // navigate()-with-state pattern Inventory -> Procurement already uses.
+import { PageLoader, EmptyArt } from "@/components/States";
+import { Select } from "@/components/ui/select";
 import { useEffect, useState, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Search, Building2, MapPin, Clock, ShoppingCart, ChevronDown, ChevronUp } from "lucide-react";
@@ -74,19 +76,19 @@ const VendorCatalogue = () => {
           <input
             value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Search vendors or items..."
-            className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-full"
+            className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
           />
         </div>
-        <select value={category} onChange={(e) => setCategory(e.target.value)} className="px-3 py-2 text-sm rounded-lg border border-border bg-background">
+        <Select value={category} onChange={(e) => setCategory(e.target.value)} className="px-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors">
           <option value="">All categories</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
+        </Select>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>
+        <PageLoader />
       ) : vendors.length === 0 ? (
-        <div className="glass-card p-10 text-center text-muted-foreground text-sm">
+        <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />
           No approved vendors yet — approve a vendor application to see it here.
         </div>
       ) : (
@@ -110,7 +112,7 @@ const VendorCatalogue = () => {
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     onClick={(e) => { e.stopPropagation(); createOrderWithVendor(v); }}
-                    className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-primary text-white hover:opacity-90"
+                    className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90"
                   >
                     <ShoppingCart size={13} /> Create Order
                   </button>

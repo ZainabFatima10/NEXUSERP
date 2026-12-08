@@ -2,6 +2,7 @@
 // Shared by /admin/approvals and /procurement/approvals. Pending tab = the
 // approve/reject queue. Approved / Rejected tabs = read-only history of
 // auto-reorders already decided (orders with pm_approval_status set).
+import { PageLoader } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { CheckCircle2, XCircle, Loader2, ShoppingCart, X, Clock, Pencil, type LucideIcon } from "lucide-react";
 import {
@@ -20,8 +21,8 @@ const triggerBadge = (o: ProcurementOrder) =>
   o.below_20pct_trigger || o.trigger_type === "VEMA-Triggered"
     ? { label: "Critical Stock Trigger", cls: "bg-destructive/10 text-destructive" }
     : o.trigger_type === "Auto-Generated (Demand > Stock)"
-      ? { label: "Predicted Shortage", cls: "bg-amber-500/10 text-amber-600" }
-      : { label: "Low Stock Trigger", cls: "bg-amber-500/10 text-amber-600" };
+      ? { label: "Predicted Shortage", cls: "bg-warning/10 text-warning" }
+      : { label: "Low Stock Trigger", cls: "bg-warning/10 text-warning" };
 
 const fmtDate = (v?: string | null) => (v ? new Date(v).toLocaleString() : "—");
 const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -38,7 +39,7 @@ const CardHeader = ({ o, children }: { o: ProcurementOrder; children?: React.Rea
       <span className="text-xs font-mono text-muted-foreground">{o.order_code}</span>
       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
       {others.length > 0 && (
-        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">
+        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-success/10 text-success">
           Lowest price of {others.length + 1} vendors
         </span>
       )}
@@ -207,9 +208,7 @@ const ApprovalsQueue = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 
@@ -234,12 +233,11 @@ const ApprovalsQueue = () => {
         </p>
       </div>
 
-      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap" style={{ borderRadius: 20 }}>
+      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap rounded-[20px]">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            style={{ borderRadius: 20 }}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-all ${
               tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
@@ -418,7 +416,7 @@ const ApprovalsQueue = () => {
               onChange={(e) => setReason(e.target.value)}
               rows={3}
               placeholder="Reason (optional)…"
-              className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+              className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 text-sm"
             />
             <button
               onClick={handleReject}

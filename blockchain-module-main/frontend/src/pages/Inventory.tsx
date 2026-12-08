@@ -1,10 +1,10 @@
 // src/pages/Inventory.tsx
+import { PageLoader } from "@/components/States";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpDown, Download, Info, RefreshCw,
-  CheckCircle2, AlertTriangle, XCircle, Loader2,
-  Package, TruckIcon, FileCheck, History, ShoppingCart,
+  CheckCircle2, AlertTriangle, XCircle, Package, TruckIcon, FileCheck, History, ShoppingCart,
 } from "lucide-react";
 import {
   getInventoryOverview, listOrders, runInventoryCheck,
@@ -205,9 +205,7 @@ const Inventory = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 
@@ -239,7 +237,7 @@ const Inventory = () => {
       <div className="grid grid-cols-2 sm:grid-cols-6 gap-4">
         {[
           { label: "Total Items",  value: summary.total_items, icon: Package,       color: "text-primary" },
-          { label: "Predicted Demand", value: summary.predicted_demand || 0, icon: Package, color: "text-accent-cyan" },
+          { label: "Predicted Demand", value: summary.predicted_demand || 0, icon: Package, color: "text-primary" },
           { label: "OK",           value: summary.ok,          icon: CheckCircle2,  color: "text-success" },
           { label: "Low Stock",    value: summary.low,         icon: AlertTriangle, color: "text-warning" },
           { label: "Critical",     value: summary.critical,    icon: XCircle,       color: "text-destructive" },
@@ -258,8 +256,8 @@ const Inventory = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: "Generation", value: items.filter(i => i.category === "Generation").length, color: "text-primary" },
-          { label: "Infrastructure", value: items.filter(i => i.category === "Infrastructure").length, color: "text-secondary" },
-          { label: "Operational", value: items.filter(i => i.category === "Operational").length, color: "text-accent-cyan" },
+          { label: "Infrastructure", value: items.filter(i => i.category === "Infrastructure").length, color: "text-primary" },
+          { label: "Operational", value: items.filter(i => i.category === "Operational").length, color: "text-primary" },
         ].map((k) => (
           <div key={k.label} className="glass-card p-4 flex items-center justify-between">
             <span className="text-sm font-medium text-muted-foreground">{k.label}</span>
@@ -291,8 +289,8 @@ const Inventory = () => {
                            <span className="text-[10px] font-bold -mt-5 bg-background/80 px-1 py-0.5 rounded text-primary">{totalStock > 1000 ? (totalStock/1000).toFixed(1)+'k' : totalStock}</span>
                          </div>
                          {/* Predicted Bar */}
-                         <div className="w-1/3 bg-accent-cyan/40 rounded-t-md relative flex flex-col items-center justify-start pt-2 group-hover:bg-accent-cyan/60 transition-all" style={{ height: `${Math.max(predPct, 5)}%` }}>
-                           <span className="text-[10px] font-bold -mt-5 bg-background/80 px-1 py-0.5 rounded text-accent-cyan">{totalPredicted > 1000 ? (totalPredicted/1000).toFixed(1)+'k' : totalPredicted}</span>
+                         <div className="w-1/3 bg-accent/40 rounded-t-md relative flex flex-col items-center justify-start pt-2 group-hover:bg-accent/60 transition-all" style={{ height: `${Math.max(predPct, 5)}%` }}>
+                           <span className="text-[10px] font-bold -mt-5 bg-background/80 px-1 py-0.5 rounded text-primary">{totalPredicted > 1000 ? (totalPredicted/1000).toFixed(1)+'k' : totalPredicted}</span>
                          </div>
                        </div>
                        <span className="text-xs text-muted-foreground mt-3 font-medium text-center">{cat} ({count} items)</span>
@@ -302,7 +300,7 @@ const Inventory = () => {
              </div>
              <div className="flex justify-center gap-4 mt-2">
                <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-primary/40 rounded"></div><span className="text-xs text-muted-foreground">Current Stock</span></div>
-               <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-accent-cyan/40 rounded"></div><span className="text-xs text-muted-foreground">Predicted Demand</span></div>
+               <div className="flex items-center gap-1.5"><div className="w-3 h-3 bg-accent/40 rounded"></div><span className="text-xs text-muted-foreground">Predicted Demand</span></div>
              </div>
           </div>
         </div>
@@ -337,12 +335,11 @@ const Inventory = () => {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap" style={{ borderRadius: 20 }}>
+      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap rounded-[20px]">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            style={{ borderRadius: 20 }}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-all ${
               tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
@@ -354,7 +351,7 @@ const Inventory = () => {
       </div>
 
       {/* Info banner */}
-      <div className="flex items-start gap-2 glass-card p-3 border-accent-cyan">
+      <div className="flex items-start gap-2 glass-card p-3 border-accent">
         <Info size={16} className="text-primary mt-0.5 flex-shrink-0" />
         <p className="text-xs text-muted-foreground">{banners[tab]}</p>
       </div>
@@ -384,7 +381,7 @@ const Inventory = () => {
                     <td className="px-4 py-3 text-sm font-mono">
                       {item.current_stock.toLocaleString()} {item.unit}
                     </td>
-                    <td className="px-4 py-3 text-sm font-mono text-accent-cyan">
+                    <td className="px-4 py-3 text-sm font-mono text-primary">
                       {item.predicted_demand ? item.predicted_demand.toLocaleString() : "—"}
                     </td>
                     <td className="px-4 py-3 w-32"><StockBar pct={item.stock_pct} /></td>
@@ -455,7 +452,7 @@ const Inventory = () => {
                         </button>
                         <button
                           onClick={() => setInvoiceOrderId(order.id)}
-                          className="text-xs text-accent-cyan hover:underline"
+                          className="text-xs text-primary hover:underline"
                         >
                           View Bill
                         </button>
@@ -525,7 +522,7 @@ const Inventory = () => {
                           </button>
                           <button
                             onClick={() => setInvoiceOrderId(order.id)}
-                            className="text-xs text-accent-cyan hover:underline"
+                            className="text-xs text-primary hover:underline"
                           >
                             Bill
                           </button>

@@ -3,6 +3,7 @@
 // in PKR only: the organisation's payment methods, a ledger of every
 // order's escrow hold -> capture -> vendor payout, and a plain explanation
 // of when each step happens. Backed by ai-module/payments.py.
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useCallback, useEffect, useState, Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -109,7 +110,7 @@ const Payments = () => {
   useEffect(() => { loadTop(); }, [loadTop]);
 
   if (loading || !config || !summary) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>;
+    return <PageLoader />;
   }
 
   const defaultMethod = methods.find((m) => m.is_default);
@@ -118,7 +119,7 @@ const Payments = () => {
     { label: "Held in escrow", value: summary.held_in_escrow, sub: `${summary.held_count} order(s) awaiting delivery`, icon: Lock, color: "text-primary" },
     { label: "Payouts scheduled", value: summary.payouts_pending, sub: `${summary.payouts_pending_count} vendor payout(s) due`, icon: Clock, color: "text-warning" },
     { label: "Paid to vendors", value: summary.paid_out, sub: `${summary.paid_out_count} payout(s) completed`, icon: CheckCircle2, color: "text-success" },
-    { label: "Platform fees", value: summary.fees_collected, sub: `${(config.platform_fee_rate * 100).toFixed(1)}% blockchain verification fee`, icon: Receipt, color: "text-accent-cyan" },
+    { label: "Platform fees", value: summary.fees_collected, sub: `${(config.platform_fee_rate * 100).toFixed(1)}% blockchain verification fee`, icon: Receipt, color: "text-primary" },
   ];
 
   return (
@@ -167,7 +168,7 @@ const Payments = () => {
               {summary.awaiting_method_count > 0 && ` ${summary.awaiting_method_count} order(s) (${formatPKR(summary.awaiting_method)}) are waiting.`}
             </p>
           </div>
-          <button onClick={() => setTab("methods")} className="text-sm font-semibold px-3 py-1.5 rounded-lg bg-warning text-white flex-shrink-0">
+          <button onClick={() => setTab("methods")} className="text-sm font-semibold px-3 py-1.5 rounded-lg bg-warning text-warning-foreground flex-shrink-0">
             Add method
           </button>
         </div>
@@ -300,19 +301,19 @@ const Ledger = ({ onChanged }: { onChanged: () => void }) => {
               key={f.key}
               onClick={() => setFilter(f.key)}
               className={`text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
-                filter === f.key ? "bg-primary text-white" : "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                filter === f.key ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground hover:bg-muted/60"
               }`}
             >
               {f.label}
             </button>
           ))}
         </div>
-        <div className="relative ml-auto w-full sm:w-64">
+        <div className="relative flex-1 min-w-[220px]">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Order code or vendor…"
-            className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-full"
+            className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
           />
         </div>
       </div>
@@ -320,7 +321,7 @@ const Ledger = ({ onChanged }: { onChanged: () => void }) => {
       {loading ? (
         <div className="flex items-center justify-center h-40"><Loader2 className="animate-spin text-primary" size={28} /></div>
       ) : rows.length === 0 ? (
-        <div className="glass-card p-10 text-center text-sm text-muted-foreground">No orders match this filter.</div>
+        <div className="glass-card p-10 text-center text-sm text-muted-foreground"><EmptyArt />No orders match this filter.</div>
       ) : (
         <div className="glass-card overflow-x-auto scroll-thin">
           <table className="w-full text-sm min-w-[880px]">
@@ -389,7 +390,7 @@ const Ledger = ({ onChanged }: { onChanged: () => void }) => {
                           <button
                             onClick={() => (action.fn ? act(r.id, action.fn) : setRecordFor(r))}
                             disabled={acting === r.id}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-white hover:opacity-90 disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
                           >
                             {acting === r.id && <Loader2 size={12} className="animate-spin" />} {action.label}
                           </button>
@@ -496,7 +497,7 @@ const PendingTransfers = ({ count, onChanged }: { count: number; onChanged: () =
             <p className="flex gap-2"><span className="text-muted-foreground w-24 flex-shrink-0">IBAN</span>{t.bank_iban ? <CopyValue value={t.bank_iban} /> : <span className="text-destructive">Missing</span>}</p>
             <p className="flex gap-2"><span className="text-muted-foreground w-24 flex-shrink-0">Amount</span><CopyValue value={t.amount.toFixed(2)} /></p>
             <p className="flex gap-2"><span className="text-muted-foreground w-24 flex-shrink-0">Reference</span><CopyValue value={t.transfer_reference} /></p>
-            <button onClick={() => setRecordFor(t)} className="mt-2 w-full text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-white hover:opacity-90">
+            <button onClick={() => setRecordFor(t)} className="mt-2 w-full text-xs font-semibold px-3 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90">
               I've sent it — record bank transaction ID
             </button>
           </div>
@@ -541,7 +542,7 @@ const RecordTransferModal = ({ orderId, orderCode, amount, vendorName, onClose, 
     }
   };
   return (
-    <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+    <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
         <div className="flex items-start justify-between">
           <h3 className="font-heading font-bold text-lg">Record bank transfer</h3>
@@ -557,18 +558,18 @@ const RecordTransferModal = ({ orderId, orderCode, amount, vendorName, onClose, 
             onChange={(e) => setRef(e.target.value)}
             onBlur={() => setRefError(vRef())}
             placeholder="e.g. Raast TxID or IBFT reference"
-            className={`w-full px-3 py-2 text-sm rounded-lg border bg-background font-mono ${refError ? errorInputClass : "border-border"}`}
+            className={`w-full px-3 py-2 text-sm rounded-xl border bg-card hover:border-primary/50 transition-colors font-mono ${refError ? errorInputClass : "border-input"}`}
             autoFocus
           />
           <FieldError message={refError} />
         </div>
         <div>
           <label className="block text-xs font-medium text-muted-foreground mb-1">Note (optional)</label>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Sent from HBL corporate portal" className="w-full px-3 py-2 text-sm rounded-lg border border-border bg-background" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Sent from HBL corporate portal" className="w-full px-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors" />
         </div>
         <div className="flex gap-2 justify-end">
           <button onClick={onClose} className="px-4 py-2 text-sm rounded-lg border border-border">Cancel</button>
-          <button onClick={submit} disabled={saving || ref.trim().length < 4} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-success text-white disabled:opacity-50">
+          <button onClick={submit} disabled={saving || ref.trim().length < 4} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-success text-success-foreground disabled:opacity-50">
             {saving && <Loader2 size={14} className="animate-spin" />} Mark as paid
           </button>
         </div>
@@ -654,7 +655,7 @@ const Methods = ({ methods, config, onChanged }: { methods: PaymentMethod[]; con
     }
   };
 
-  const inputCls = "w-full px-3 py-2 text-sm rounded-lg border border-border bg-background";
+  const inputCls = "w-full px-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors";
 
   return (
     <div className="space-y-4">

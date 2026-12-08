@@ -1,0 +1,167 @@
+name: CI
+
+# Runs on every push, every day at 10:00 Pakistan time, and on demand
+# (Actions tab -> CI -> Run workflow).
+#
+# Critical jobs (a failure means the app is broken):
+#   frontend   type check + production build
+#   contracts  ShipmentEscrow Hardhat tests
+#   backend    compile check, pytest suite, boot against Postgres, API smoke test
+# Non-critical job (advisory):
+#   audit      npm audit of frontend dependencies (high severity and above)
+#
+# Email (see .github/scripts/notify.py and .github/CI.md):
+#   any failure       -> the address in the MAIL_USERNAME secret
+#   critical failure  -> also the address in the CRITICAL_EMAIL secret
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    # Every day at 10:00 Pakistan time (cron is in UTC: 05:00 UTC = 10:00 PKT).
+    # GitHub only runs schedules from the default branch (main), and may start
+    # a few minutes late when its runners are busy.
+    - cron: "0 5 * * *"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend (type check + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: blockchain-module-main/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: blockchain-module-main/frontend/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Production build
+        run: npm run build
+
+  contracts:
+    name: Smart contract tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: blockchain-module-main/hardhat
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: blockchain-module-main/hardhat/package-lock.json
+      - run: npm ci
+      - name: Hardhat tests
+        run: npx hardhat test
+
+  backend:
+    name: Backend (tests + API smoke test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: blockchain-module-main/ai-module
+    services:
+      postgres:
+        # pgvector image: migration 007 needs the `vector` extension
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: nexus_user
+          POSTGRES_PASSWORD: nexus_pass
+          POSTGRES_DB: nexus_erp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexus_user -d nexus_erp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # Throwaway values for the CI database only. Every optional integration
+      # (SMTP, n8n, LLM keys, chain RPC) is left unset, so the app runs in its
+      # dev-mode fallbacks and sends nothing.
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: nexus_erp
+      DB_USER: nexus_user
+      DB_PASSWORD: nexus_pass
+      JWT_SECRET_KEY: ci-only-not-a-real-secret
+      BASE_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: blockchain-module-main/ai-module/requirements.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+      - name: Compile check
+        run: python -m compileall -q -x '(\.venv|__pycache__)' .
+      - name: Start API (applies all migrations)
+        run: |
+          nohup uvicorn main:app --port 8000 > uvicorn.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8000/health > /dev/null; then echo "API up after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "API did not start"; cat uvicorn.log; exit 1
+      - name: Unit and database tests
+        run: python -m pytest tests -q
+      - name: API smoke test
+        run: python ../../.github/scripts/smoke_test.py http://127.0.0.1:8000
+      - name: API log
+        if: always()
+        run: tail -n 150 uvicorn.log || true
+
+  audit:
+    name: Dependency audit (non-critical)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: blockchain-module-main/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: npm audit (production dependencies, high and above)
+        run: npm audit --omit=dev --audit-level=high
+
+  notify:
+    name: Email on failure
+    runs-on: ubuntu-latest
+    needs: [frontend, contracts, backend, audit]
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send email
+        env:
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          CRITICAL_EMAIL: ${{ secrets.CRITICAL_EMAIL }}
+          # job=result pairs; the first three are the critical ones
+          CRITICAL_RESULTS: frontend=${{ needs.frontend.result }},contracts=${{ needs.contracts.result }},backend=${{ needs.backend.result }}
+          OTHER_RESULTS: audit=${{ needs.audit.result }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python .github/scripts/notify.py

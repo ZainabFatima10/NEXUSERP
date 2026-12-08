@@ -1,4 +1,5 @@
 // src/pages/DemandPrediction.tsx
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -90,7 +91,7 @@ const DemandPrediction = () => {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-lg bg-muted/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
             />
           </div>
         </div>
@@ -105,17 +106,15 @@ const DemandPrediction = () => {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="animate-spin text-primary" size={40} />
-        </div>
+        <PageLoader />
       ) : data ? (
         <>
           {/* Summary */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
               { label: "Items Forecast", value: data.items.length, icon: Package, color: "text-primary" },
-              { label: "Total Predicted Demand", value: data.total_predicted_demand, icon: TrendingUp, color: "text-accent-cyan" },
-              { label: "Season", value: data.season, icon: CalendarDays, color: "text-accent-violet" },
+              { label: "Total Predicted Demand", value: data.total_predicted_demand, icon: TrendingUp, color: "text-primary" },
+              { label: "Season", value: data.season, icon: CalendarDays, color: "text-primary" },
               { label: "Needs Reorder", value: needingReorder.length, icon: AlertTriangle, color: "text-warning" },
             ].map((kpi) => (
               <div key={kpi.label} className="glass-card p-4">
@@ -188,7 +187,7 @@ const DemandPrediction = () => {
           </div>
         </>
       ) : error ? (
-        <div className="glass-card p-10 text-center text-muted-foreground">
+        <div className="glass-card p-10 text-center text-muted-foreground"><EmptyArt />
           Prediction failed. Check the date and click "Get Prediction" to try again.
         </div>
       ) : (

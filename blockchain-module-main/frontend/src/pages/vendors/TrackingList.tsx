@@ -4,10 +4,11 @@
 // placement through payment. "My orders" by default; Admin/PM can toggle
 // "All orders" — everyone else would only ever see their own (enforced
 // server-side too, not just hidden in the UI).
-import { useEffect, useState, useCallback } from "react";
+import { PageLoader, EmptyArt } from "@/components/States";
+import { useEffect, useState, useCallback, Fragment } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  Loader2, Search, Clock, TruckIcon, AlertTriangle, CheckCircle2, XCircle,
+  Search, Clock, TruckIcon, AlertTriangle, CheckCircle2, XCircle,
   ChevronRight,
 } from "lucide-react";
 import { listTracking, getTrackingSummary, subscribeToNotifications, TrackingOrderRow, TrackingSummary } from "@/services/api";
@@ -115,8 +116,8 @@ const TrackingList = () => {
           <p className="text-muted-foreground text-sm mt-1">Follow every order from placement to payment.</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setScope("mine")} className={`text-sm px-4 py-2 rounded-lg ${scope === "mine" ? "bg-primary text-white" : "bg-muted/40 text-muted-foreground"}`}>My Orders</button>
-          <button onClick={() => setScope("all")} className={`text-sm px-4 py-2 rounded-lg ${scope === "all" ? "bg-primary text-white" : "bg-muted/40 text-muted-foreground"}`}>All Orders</button>
+          <button onClick={() => setScope("mine")} className={`text-sm px-4 py-2 rounded-lg ${scope === "mine" ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground"}`}>My Orders</button>
+          <button onClick={() => setScope("all")} className={`text-sm px-4 py-2 rounded-lg ${scope === "all" ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground"}`}>All Orders</button>
         </div>
       </div>
 
@@ -129,30 +130,35 @@ const TrackingList = () => {
               <button
                 key={c.key}
                 onClick={() => setFilter(active ? null : c.key)}
-                className={`glass-card p-4 text-left transition-all ${active ? "ring-2 ring-primary/50" : "glow-cyan-hover"}`}
+                className={`glass-card p-4 text-left min-w-0 transition-all ${active ? "ring-2 ring-primary/50" : "glow-cyan-hover"}`}
               >
                 <Icon size={16} className={c.color} />
                 <p className="text-2xl font-heading font-bold mt-1">{summary[c.key]}</p>
-                <p className="text-xs text-muted-foreground">{c.label}</p>
+                <p className="text-xs text-muted-foreground leading-snug">
+                  {/* Allow a line break after each "/" so long labels wrap inside the card */}
+                  {c.label.split("/").map((part, i, arr) => (
+                    <Fragment key={part}>{part}{i < arr.length - 1 && <>/<wbr /></>}</Fragment>
+                  ))}
+                </p>
               </button>
             );
           })}
         </div>
       )}
 
-      <div className="relative max-w-sm">
+      <div className="relative w-full">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder="Search order code or vendor..."
-          className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-full"
+          className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
         />
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>
+        <PageLoader />
       ) : filtered.length === 0 ? (
-        <div className="glass-card p-10 text-center text-muted-foreground text-sm space-y-3">
+        <div className="glass-card p-10 text-center text-muted-foreground text-sm space-y-3"><EmptyArt />
           <p>{orders.length === 0 && scope === "mine" ? "You haven't placed any orders yet." : "No orders match this filter."}</p>
           {orders.length === 0 && scope === "mine" && (
             <button onClick={() => setScope("all")} className="text-sm font-medium text-primary hover:underline">

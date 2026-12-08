@@ -1,4 +1,6 @@
 // src/pages/cr/TicketLog.tsx
+import { EmptyArt } from "@/components/States";
+import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Loader2, Mic, Bell, Ticket as TicketIcon, RefreshCw, Plus, Search } from "lucide-react";
 import { Complaint, getComplaints, getComplaintTaxonomy } from "@/services/api";
@@ -97,50 +99,50 @@ const TicketLog = () => {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search by reference ID, ticket code, or description…"
-          className="w-full pl-8 pr-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="w-full pl-8 pr-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
         />
       </div>
 
       <div className="flex gap-3 flex-wrap items-center">
-        <select
+        <Select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
         >
           {STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>{s === "all" ? "All statuses" : s}</option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           value={severity}
           onChange={(e) => setSeverity(e.target.value)}
-          className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
         >
           {SEVERITY_OPTIONS.map((s) => (
             <option key={s} value={s}>{s === "all" ? "All severities" : s}</option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
         >
           <option value="all">All categories</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select
+        </Select>
+        <Select
           value={order}
           onChange={(e) => setOrder(e.target.value as "recent" | "priority")}
-          className="px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+          className="px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
         >
           {ORDER_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
-        </select>
+        </Select>
         <button
           onClick={load}
           disabled={refreshing || loading}
-          className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border hover:bg-muted disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors hover:bg-muted disabled:opacity-50"
         >
           <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} /> Refresh
         </button>
@@ -156,7 +158,7 @@ const TicketLog = () => {
           <Loader2 className="animate-spin text-primary" size={32} />
         </div>
       ) : tickets.length === 0 ? (
-        <div className="glass-card p-10 text-center text-muted-foreground text-sm">No tickets match this filter.</div>
+        <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />No tickets match this filter.</div>
       ) : (
         <div className="space-y-2">
           {tickets.map((t) => (
@@ -178,7 +180,7 @@ const TicketLog = () => {
                     {t.status}
                   </span>
                   {t.vema_triggered && (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent-cyan/10 text-accent-cyan">
+                    <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-accent/10 text-primary">
                       <Mic size={10} /> VEMA
                     </span>
                   )}

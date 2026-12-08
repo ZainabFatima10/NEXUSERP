@@ -4,6 +4,8 @@
 // Procurement.tsx's item-first internal-inventory reorder flow. Reached via
 // the Vendor Catalogue's "Create Order" button (navigate()-with-state,
 // prefillVendorId) or directly from the sidebar.
+import { PageLoader } from "@/components/States";
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Loader2, Plus, Trash2, ShoppingCart } from "lucide-react";
@@ -113,11 +115,11 @@ const PlaceVendorOrder = () => {
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>;
+    return <PageLoader />;
   }
 
   return (
-    <div className="space-y-6 animate-slide-up max-w-3xl">
+    <div className="space-y-6 animate-slide-up w-full max-w-3xl m-auto">
       <div>
         <h1 className="text-2xl font-heading font-bold">Place Vendor Order</h1>
         <p className="text-muted-foreground text-sm mt-1">
@@ -128,10 +130,10 @@ const PlaceVendorOrder = () => {
       <div className="glass-card p-6 space-y-5">
         <div>
           <label className="block text-sm font-medium text-muted-foreground mb-1.5">Vendor</label>
-          <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border">
+          <Select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors">
             <option value="">— Select an approved vendor —</option>
             {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
+          </Select>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-4">
@@ -142,22 +144,22 @@ const PlaceVendorOrder = () => {
               onChange={(e) => setDestinationName(e.target.value)}
               onBlur={() => setDestNameError(vDestName())}
               placeholder="e.g. Main Warehouse"
-              className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border ${destNameError ? errorInputClass : "border-border"}`}
+              className={`w-full px-4 py-2.5 rounded-xl bg-card border hover:border-primary/50 transition-colors ${destNameError ? errorInputClass : "border-input"}`}
             />
             <FieldError message={destNameError} />
           </div>
           <div>
             <label className="block text-sm font-medium text-muted-foreground mb-1.5">City</label>
-            <input value={destinationCity} onChange={(e) => setDestinationCity(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border" />
+            <input value={destinationCity} onChange={(e) => setDestinationCity(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors" />
           </div>
           <div>
             <label className="block text-sm font-medium text-muted-foreground mb-1.5">Requested Delivery</label>
-            <input type="date" value={requestedDate} onChange={(e) => setRequestedDate(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border" />
+            <input type="date" value={requestedDate} onChange={(e) => setRequestedDate(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors" />
           </div>
         </div>
         <div>
           <label className="block text-sm font-medium text-muted-foreground mb-1.5">Address</label>
-          <input value={destinationAddress} onChange={(e) => setDestinationAddress(e.target.value)} className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border" />
+          <input value={destinationAddress} onChange={(e) => setDestinationAddress(e.target.value)} className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors" />
         </div>
 
         <div>
@@ -174,20 +176,20 @@ const PlaceVendorOrder = () => {
               const qtyError = orderQuantityError(row.quantity);
               return (
                 <div key={idx} className="flex items-start gap-2">
-                  <select
+                  <Select
                     value={row.vendor_item_id}
                     onChange={(e) => updateRow(idx, { vendor_item_id: e.target.value })}
-                    className="flex-1 px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border"
+                    className="flex-1 px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors"
                   >
                     <option value="">— Select item —</option>
                     {items.map((i) => <option key={i.id} value={i.id}>{i.name} ({formatPKR(i.unit_price)}/{i.unit})</option>)}
-                  </select>
+                  </Select>
                   <div className="w-24">
                     <input
                       type="number" min={0} step="any" value={row.quantity}
                       onChange={(e) => updateRow(idx, { quantity: e.target.value })}
                       aria-invalid={!!qtyError}
-                      className={`w-24 px-3 py-2 text-sm rounded-lg bg-muted/50 border ${qtyError ? errorInputClass : "border-border"}`}
+                      className={`w-24 px-3 py-2 text-sm rounded-xl bg-card border hover:border-primary/50 transition-colors ${qtyError ? errorInputClass : "border-input"}`}
                     />
                     <FieldError message={qtyError} />
                   </div>

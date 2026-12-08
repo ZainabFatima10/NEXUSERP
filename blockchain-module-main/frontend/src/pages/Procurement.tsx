@@ -1,4 +1,6 @@
 // src/pages/Procurement.tsx
+import { PageLoader } from "@/components/States";
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import {
@@ -186,9 +188,7 @@ const Procurement = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 
@@ -223,7 +223,7 @@ const Procurement = () => {
           {
             label: "Contracts Signed",
             value: activeOrders.filter((o) => o.contract_status === "Signed" || o.contract_status === "Executed").length,
-            icon: FileText, color: "text-accent-cyan",
+            icon: FileText, color: "text-primary",
           },
         ].map((k) => (
           <div key={k.label} className="glass-card p-4 flex flex-col justify-between">
@@ -237,12 +237,11 @@ const Procurement = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap" style={{ borderRadius: 20 }}>
+      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap rounded-[20px]">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            style={{ borderRadius: 20 }}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-all ${
               tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
@@ -253,7 +252,7 @@ const Procurement = () => {
         ))}
       </div>
 
-      <div className="flex items-start gap-2 glass-card p-3 border-accent-cyan">
+      <div className="flex items-start gap-2 glass-card p-3 border-accent">
         <Info size={16} className="text-primary mt-0.5 flex-shrink-0" />
         <p className="text-xs text-muted-foreground">{banners[tab]}</p>
       </div>
@@ -277,10 +276,10 @@ const Procurement = () => {
                   </button>
                 )}
               </div>
-              <select
+              <Select
                 value={formItem}
                 onChange={(e) => setFormItem(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-lg bg-muted/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full px-4 py-2.5 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
               >
                 <option value="">— Select an item —</option>
                 {items
@@ -290,7 +289,7 @@ const Procurement = () => {
                       {i.name} (Stock: {i.current_stock} {i.unit})
                     </option>
                   ))}
-              </select>
+              </Select>
               {vendorFilter && items.filter((i) => i.vendor_id === vendorFilter.id).length === 0 && (
                 <p className="text-xs text-warning mt-1.5">
                   {vendorFilter.name} has no items in internal inventory yet — an admin needs to add one

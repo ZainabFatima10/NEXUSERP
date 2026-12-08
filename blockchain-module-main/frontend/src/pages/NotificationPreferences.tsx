@@ -1,7 +1,8 @@
 // src/pages/NotificationPreferences.tsx
 // Shared across every layout's /notifications/preferences route.
+import { PageLoader } from "@/components/States";
 import { useEffect, useState } from "react";
-import { Loader2, Lock, ArrowLeft } from "lucide-react";
+import { Lock, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getNotificationPreferences, updateNotificationPreference, NotificationPreference } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
@@ -41,7 +42,7 @@ const NotificationPreferences = () => {
   }, {});
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={40} /></div>;
+    return <PageLoader />;
   }
 
   return (

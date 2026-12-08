@@ -157,7 +157,7 @@ const TicketDetailModal = ({ ticketId, onClose, onUpdated }: Props) => {
                       onChange={(e) => setEscalateNote(e.target.value)}
                       rows={2}
                       placeholder="Note for Admin (optional)…"
-                      className="w-full px-3 py-2 rounded-lg bg-muted/50 border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      className="w-full px-3 py-2 rounded-xl bg-card border border-input hover:border-primary/50 transition-colors text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                     />
                     <div className="flex gap-2">
                       <button onClick={() => setShowEscalate(false)} className="flex-1 py-2 text-sm border border-border rounded-lg">
@@ -181,7 +181,7 @@ const TicketDetailModal = ({ ticketId, onClose, onUpdated }: Props) => {
                       onBlur={() => setResolutionError(vResolution())}
                       rows={2}
                       placeholder="Resolution note…"
-                      className={`w-full px-3 py-2 rounded-lg bg-muted/50 border text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 ${resolutionError ? errorInputClass : "border-border"}`}
+                      className={`w-full px-3 py-2 rounded-xl bg-card border hover:border-primary/50 transition-colors text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 ${resolutionError ? errorInputClass : "border-input"}`}
                     />
                     <FieldError message={resolutionError} />
                     <div className="flex gap-2">

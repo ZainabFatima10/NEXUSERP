@@ -1,4 +1,5 @@
 // src/components/Topbar.tsx
+import ThemeToggle from "@/components/ThemeToggle";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, Menu, CheckCheck, Info, CheckCircle2, AlertTriangle, AlertOctagon } from "lucide-react";
@@ -140,7 +141,7 @@ const Topbar = ({ onOpenMobileSidebar, title }: Props) => {
   };
 
   return (
-    <header className="h-16 flex-shrink-0 border-b border-border bg-background/80 backdrop-blur-sm flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30">
+    <header className="h-16 flex-shrink-0 border-b border-border bg-card/80 backdrop-blur-md flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30">
       <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onOpenMobileSidebar}
@@ -152,7 +153,8 @@ const Topbar = ({ onOpenMobileSidebar, title }: Props) => {
         <h1 className="text-lg font-heading font-bold truncate">{title}</h1>
       </div>
 
-      <div className="flex items-center gap-3 flex-shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <ThemeToggle />
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setOpen((o) => !o)}
@@ -168,7 +170,7 @@ const Topbar = ({ onOpenMobileSidebar, title }: Props) => {
           </button>
 
           {open && (
-            <div className="absolute right-0 mt-2 w-80 glass-card p-2 shadow-xl z-40 max-h-[70vh] overflow-y-auto scroll-thin">
+            <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover text-popover-foreground p-2 shadow-pop z-40 origin-top-right animate-select-in max-h-[70vh] overflow-y-auto scroll-thin">
               <div className="flex items-center justify-between px-2 py-1.5">
                 <p className="text-xs font-semibold text-muted-foreground uppercase">Notifications</p>
                 <button onClick={handleMarkAllRead} className="flex items-center gap-1 text-[11px] text-primary hover:underline">

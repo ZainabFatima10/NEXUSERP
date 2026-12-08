@@ -5,6 +5,8 @@
 // confirmation, files the ticket, speaks the result, and asks whether to
 // log anything else. Typing remains as a silent fallback (same review
 // panel, no speech). See VEMA_PIPELINE.md for the underlying pipeline.
+import Lottie, { hasLottie } from "@/components/Lottie";
+import ThemeToggle from "@/components/ThemeToggle";
 import { useEffect, useRef, useState } from "react";
 import {
   Mic, Send, Loader2, LogOut, Volume2, Ticket as TicketIcon,
@@ -204,6 +206,10 @@ function VemaOrb({ state }: { state: OrbState }) {
       : state === "listening"
       ? "bg-destructive text-destructive-foreground"
       : "bg-muted text-muted-foreground";
+
+  if (state === "listening" && hasLottie("voice-wave")) {
+    return <Lottie name="voice-wave" className="w-14 h-14 flex-shrink-0" />;
+  }
 
   return (
     <div className="relative w-14 h-14 flex items-center justify-center flex-shrink-0">
@@ -758,7 +764,7 @@ const CustomerPortal = () => {
 
   return (
     <div className="h-screen overflow-hidden bg-background flex flex-col">
-      <header className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 border-b border-border">
+      <header className="h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 border-b border-border bg-card/80 backdrop-blur-md">
         <div className="flex items-center gap-2">
           <LogoMark size={28} />
           <div>
@@ -767,6 +773,7 @@ const CustomerPortal = () => {
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <span className="text-sm text-muted-foreground hidden sm:inline">{user?.name}</span>
           <button onClick={logout} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
             <LogOut size={16} /> Logout
@@ -780,12 +787,7 @@ const CustomerPortal = () => {
           <div ref={scrollRef} className="flex-1 overflow-y-auto scroll-thin p-4 sm:p-6 space-y-4">
             {turns.length === 0 && !draft && !callActive && (
               <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground gap-3 py-16 animate-fade-in">
-                <div className="relative w-16 h-16 flex items-center justify-center mb-1">
-                  <span className="absolute inset-0 rounded-full bg-primary/15 animate-pulse-node" />
-                  <div className="relative w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Mic size={22} className="text-primary" />
-                  </div>
-                </div>
+                <Lottie name="module-voice" icon={Mic} compact className="w-28 mb-1" />
                 <p className="font-medium text-foreground">Talk to VEMA, or type your complaint</p>
                 <p className="text-sm max-w-sm">
                   Tap the microphone for a guided voice call — VEMA will ask what's wrong,
@@ -811,7 +813,7 @@ const CustomerPortal = () => {
                 >
                   <p>{t.text}</p>
                   {t.ticketCode && (
-                    <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-white/10">
+                    <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-border">
                       <span className="flex items-center gap-1 text-[11px] font-mono opacity-80">
                         <TicketIcon size={11} /> {t.ticketCode}
                       </span>
@@ -895,7 +897,7 @@ const CustomerPortal = () => {
                 onChange={(e) => setDraft({ ...draft, text: e.target.value })}
                 rows={3}
                 disabled={submittingDraft}
-                className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-y disabled:opacity-60"
+                className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 resize-y disabled:opacity-60"
               />
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <button
@@ -946,7 +948,7 @@ const CustomerPortal = () => {
                 onKeyDown={(e) => e.key === "Enter" && stageChatDraft()}
                 placeholder="Describe your complaint…"
                 disabled={inputsDisabled}
-                className="flex-1 px-4 py-2.5 rounded-full bg-muted/50 border border-border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm disabled:opacity-60"
+                className="flex-1 px-4 py-2.5 rounded-full bg-muted/50 border border-border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 text-sm disabled:opacity-60"
               />
               <button
                 onClick={stageChatDraft}

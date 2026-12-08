@@ -1,4 +1,5 @@
 // src/components/OrderDetailModal.tsx
+import { Select } from "@/components/ui/select";
 import { useState, useEffect } from "react";
 import {
   X, Loader2, CheckCircle2, Package, Truck, FileText,
@@ -390,28 +391,28 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Status</label>
-                      <select
+                      <Select
                         value={ciStatus}
                         onChange={(e) => setCiStatus(e.target.value)}
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                       >
                         <option>Arrived at Warehouse</option>
                         <option>Inspected</option>
                         <option>Accepted</option>
                         <option>Rejected</option>
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Condition</label>
-                      <select
+                      <Select
                         value={ciCond}
                         onChange={(e) => setCiCond(e.target.value as "Good" | "Partial" | "Damaged")}
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                       >
                         <option value="Good">Good</option>
                         <option value="Partial">Partial</option>
                         <option value="Damaged">Damaged</option>
-                      </select>
+                      </Select>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Qty Received</label>
@@ -431,7 +432,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                       <input
                         value={ciLoc}
                         onChange={(e) => setCiLoc(e.target.value)}
-                        className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50"
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
                       />
                     </div>
                   </div>
@@ -441,7 +442,7 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                       value={ciNotes}
                       onChange={(e) => setCiNotes(e.target.value)}
                       rows={2}
-                      className="w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border border-border focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+                      className="w-full px-3 py-2 text-sm rounded-xl bg-card border border-input hover:border-primary/50 transition-colors focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 resize-none"
                       placeholder="Inspection notes, discrepancies, etc."
                     />
                   </div>

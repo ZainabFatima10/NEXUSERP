@@ -5,6 +5,7 @@
 // arrival / approve & execute / dispute). Admins/PMs viewing someone
 // else's order see everything but the action buttons are hidden — the
 // backend also rejects the calls, this isn't just a UI nicety.
+import { PageLoader } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -66,7 +67,6 @@ const ProgressBar = ({ order }: { order: TrackingDetailType["order"] }) => {
   const idx = currentStepIndex(order);
   if (idx < 0) return <EndStateBanner order={order} />;
 
-  const pct = PROGRESS_STEPS.length > 1 ? (idx / (PROGRESS_STEPS.length - 1)) * 100 : 0;
   const currentLabel = PROGRESS_STEPS[idx]?.label ?? "";
 
   return (
@@ -76,39 +76,46 @@ const ProgressBar = ({ order }: { order: TrackingDetailType["order"] }) => {
         <span className="text-xs text-muted-foreground">Step {idx + 1} of {PROGRESS_STEPS.length}</span>
       </div>
 
-      <div className="relative">
-        {/* Track + fill, laid out under the step dots so the line never
-            crosses through them and stays perfectly centered. */}
-        <div className="absolute top-4 left-0 right-0 h-1 rounded-full bg-muted/50" />
-        <div
-          className="absolute top-4 left-0 h-1 rounded-full bg-gradient-to-r from-success to-primary transition-all duration-500"
-          style={{ width: `${pct}%` }}
-        />
-
-        <div className="relative flex items-start justify-between gap-1 overflow-x-auto scroll-thin pb-1">
+      {/* One equal-width column per step. Each column draws its own
+          connector from its circle's centre to the next circle's centre, so
+          every connector is the same length and always meets the circles,
+          whatever the label length. Labels wrap inside their column. */}
+      <div className="overflow-x-auto scroll-thin pb-1">
+        <ol
+          className="grid min-w-[640px]"
+          style={{ gridTemplateColumns: `repeat(${PROGRESS_STEPS.length}, minmax(0, 1fr))` }}
+        >
           {PROGRESS_STEPS.map((s, i) => (
-            <div key={s.key} className="flex flex-col items-center gap-2 flex-1 min-w-[64px]">
+            <li key={s.key} className="relative flex flex-col items-center gap-2 px-1.5 min-w-0">
+              {i < PROGRESS_STEPS.length - 1 && (
+                <span
+                  aria-hidden
+                  className={`absolute top-4 left-1/2 w-full h-1 -translate-y-1/2 transition-colors duration-500 ${
+                    i < idx - 1 ? "bg-success" : i === idx - 1 ? "bg-gradient-to-r from-success to-primary" : "bg-muted"
+                  }`}
+                />
+              )}
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ring-4 ring-background transition-colors ${
+                className={`relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ring-4 ring-card transition-colors ${
                   i < idx
-                    ? "bg-success text-white"
+                    ? "bg-success text-success-foreground"
                     : i === idx
-                    ? "bg-primary text-white shadow-[0_0_0_4px_rgba(59,130,246,0.15)] animate-pulse"
+                    ? "bg-primary text-primary-foreground shadow-[0_0_0_4px_hsl(var(--primary)/0.15)] animate-pulse"
                     : "bg-muted text-muted-foreground"
                 }`}
               >
                 {i < idx ? <CheckCircle2 size={15} /> : i + 1}
               </div>
               <span
-                className={`text-[10px] text-center leading-tight ${
+                className={`w-full text-[10px] text-center leading-tight break-words ${
                   i === idx ? "text-foreground font-semibold" : i < idx ? "text-muted-foreground" : "text-muted-foreground/70"
                 }`}
               >
                 {s.label}
               </span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
 
       {order.delayed && (
@@ -214,7 +221,7 @@ const TrackingDetail = () => {
   }, [orderId, load]);
 
   if (loading || !detail) {
-    return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>;
+    return <PageLoader />;
   }
 
   const { order, items, shipment, events, chain_live_state, chain_txs = [], payment_config } = detail;
@@ -378,7 +385,7 @@ const TrackingDetail = () => {
                 <button
                   onClick={async () => { await run(() => cancelVendorOrder(order.id, cancelOrderReason.trim())); setShowCancelOrder(false); setCancelOrderReason(""); }}
                   disabled={acting || !cancelOrderReason.trim()}
-                  className="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-destructive text-white disabled:opacity-50"
+                  className="flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-destructive text-destructive-foreground disabled:opacity-50"
                 >
                   <Ban size={14} /> Cancel order &amp; notify vendor
                 </button>
@@ -391,7 +398,7 @@ const TrackingDetail = () => {
       {isOrderer && order.status === "ACCEPTED" && (order.contract_status === "OutForDelivery" || order.contract_status === "InTransit") && (
         <div className="glass-card p-5">
           <p className="text-sm text-muted-foreground mb-3">Shipment arrived?</p>
-          <button onClick={() => run(() => confirmArrival(order.id))} disabled={acting} className="flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 rounded-lg bg-primary text-white hover:opacity-90 disabled:opacity-50">
+          <button onClick={() => run(() => confirmArrival(order.id))} disabled={acting} className="flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
             {acting && <Loader2 size={14} className="animate-spin" />} Confirm Arrival
           </button>
         </div>
@@ -408,7 +415,7 @@ const TrackingDetail = () => {
             <button
               onClick={() => setShowApproveModal(true)}
               disabled={!checklistConfirmed}
-              className="flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 rounded-lg bg-success text-white hover:opacity-90 disabled:opacity-40"
+              className="flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 rounded-lg bg-success text-success-foreground hover:opacity-90 disabled:opacity-40"
             >
               <CheckCircle2 size={15} /> Approve Receipt & Execute Contract
             </button>
@@ -446,7 +453,7 @@ const TrackingDetail = () => {
                     await run(() => cancelVendorContract(order.id, cancelReason)); setShowCancelContract(false); setCancelReason("");
                   }}
                   disabled={acting || !cancelReason.trim()}
-                  className="text-sm font-medium px-4 py-2 rounded-lg bg-destructive text-white disabled:opacity-50"
+                  className="text-sm font-medium px-4 py-2 rounded-lg bg-destructive text-destructive-foreground disabled:opacity-50"
                 >
                   Cancel contract
                 </button>
@@ -466,7 +473,7 @@ const TrackingDetail = () => {
       {isAdmin && order.contract_status === "Disputed" && (
         <div className="glass-card p-5 space-y-2">
           <p className="text-sm text-warning font-medium">Dispute: {order.dispute_reason}</p>
-          <button onClick={() => setShowResolveModal(true)} className="text-sm font-medium px-4 py-2 rounded-lg bg-primary text-white">Resolve Dispute</button>
+          <button onClick={() => setShowResolveModal(true)} className="text-sm font-medium px-4 py-2 rounded-lg bg-primary text-primary-foreground">Resolve Dispute</button>
         </div>
       )}
 
@@ -487,7 +494,7 @@ const TrackingDetail = () => {
               <button
                 onClick={() => run(() => staffShipmentCheckpoint(order.id, { action: "checkpoint", status: staffStatus, location: staffLocation, note: staffNote }))}
                 disabled={acting}
-                className="text-sm font-medium px-4 py-2 rounded-lg bg-primary text-white disabled:opacity-50"
+                className="text-sm font-medium px-4 py-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50"
               >
                 Post Checkpoint
               </button>
@@ -520,7 +527,7 @@ const TrackingDetail = () => {
 
       {/* Approve confirmation modal */}
       {showApproveModal && (
-        <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Approve Receipt?</h3>
             <p className="text-sm text-muted-foreground">
@@ -535,7 +542,7 @@ const TrackingDetail = () => {
               <button onClick={() => setShowApproveModal(false)} className="px-4 py-2 text-sm rounded-lg border border-border">Cancel</button>
               <button
                 onClick={async () => { setShowApproveModal(false); await run(() => approveReceipt(order.id)); }}
-                className="px-4 py-2 text-sm rounded-lg bg-success text-white"
+                className="px-4 py-2 text-sm rounded-lg bg-success text-success-foreground"
               >
                 Confirm
               </button>
@@ -546,7 +553,7 @@ const TrackingDetail = () => {
 
       {/* Dispute modal */}
       {showDisputeModal && (
-        <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Raise Dispute</h3>
             <textarea
@@ -568,7 +575,7 @@ const TrackingDetail = () => {
                   setShowDisputeModal(false); await run(() => raiseDispute(order.id, disputeReason)); setDisputeReason("");
                 }}
                 disabled={!disputeReason.trim()}
-                className="px-4 py-2 text-sm rounded-lg bg-destructive text-white disabled:opacity-50"
+                className="px-4 py-2 text-sm rounded-lg bg-destructive text-destructive-foreground disabled:opacity-50"
               >
                 Submit Dispute
               </button>
@@ -579,7 +586,7 @@ const TrackingDetail = () => {
 
       {/* Resolve dispute modal (admin) */}
       {showResolveModal && (
-        <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Resolve Dispute</h3>
             <div className="flex flex-col gap-2">

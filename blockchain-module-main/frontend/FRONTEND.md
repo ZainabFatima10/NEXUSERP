@@ -228,7 +228,11 @@ See `NOTIFICATIONS.md` for the backend engine/event catalogue. Frontend pieces:
 
 ## Design system
 
-- Admin app: light theme, dark navy sidebar — matches the FYP report's Figma-style mockups (Figures 3.29–3.47).
-- Marketing site: dark "power-grid" theme (deep navy, electric blue/cyan), circuit-grid backdrop, `Chakra Petch` headings + `Manrope` body (`JetBrains Mono` for order codes/hashes/data).
-- Brand mark: `src/components/Logo.tsx` (`LogoMark` for the icon alone, `Logo` for icon + wordmark) — a hex "grid node" with a current bolt, echoing the marketing site's grid-bg/current-line/node-dot motifs. Used everywhere the old lucide `Zap`-in-a-box placeholder used to be (sidebar, navbar, footer, auth pages, 404, invoice modal), plus the favicon in `index.html`.
-- All color/spacing tokens live in `tailwind.config.js` and `src/index.css` — extend those rather than hardcoding new colors.
+- **Tokens:** every colour is a semantic CSS variable in `src/index.css` (`:root` = light blue, `.dark` = dark blue), mapped in `tailwind.config.js`. Use token classes (`bg-card`, `text-muted-foreground`, `border-border`, `bg-primary`, …) — no hex values or raw palette classes (`bg-white`, `text-gray-900`) in components. In light mode `accent` is decorative only; it is too pale for text.
+- **Theme:** `src/contexts/ThemeContext.tsx` (Light / Dark / System, stored under `nexus_theme`, default System). An inline script in `index.html` applies it before first paint. `src/components/ThemeToggle.tsx` sits in the admin top bar, marketing navbar, customer portal header and the auth screens.
+- **Fonts:** `Recoleta` for headings (one Regular weight, self-hosted in `src/assets/fonts/`, no synthetic bold), `Manrope` for body, tables and numbers, `JetBrains Mono` for order codes/hashes.
+- **Dropdowns:** one component, `src/components/ui/select.tsx` (Radix). It is a drop-in for a native `<select>` — same `value`, `onChange={(e) => … e.target.value}` and `<option>` children. Do not add native selects.
+- **Auth screens:** `src/components/AuthLayout.tsx` wraps Login and Signup.
+- **Animations:** `src/components/Lottie.tsx` (local files only, see `ANIMATION_CREDITS.md`), `src/components/States.tsx` (`PageLoader`, `EmptyArt`), `src/components/CountUp.tsx` (KPI counters). Card and table-row entrances are CSS in `src/index.css`.
+- **Shared classes:** `.glass-card` (card), `.btn-navy` (pill primary button), `.glow-cyan-hover` (hover lift), `.marketing-card`, `.auth-card`, `.auth-input`.
+- **Brand mark:** `src/components/Logo.tsx` (`LogoMark` for the icon alone, `Logo` for icon + wordmark), plus the favicon in `index.html`.

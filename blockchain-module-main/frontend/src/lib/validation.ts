@@ -115,7 +115,8 @@ export const isAlphaOnly = (msg = "Only letters and spaces are allowed"): Valida
 
 // Shared Tailwind classes for an invalid field's border/ring — append to
 // an input's existing className when it has an error.
-export const errorInputClass = "border-destructive focus:ring-destructive/50";
+// Important: an invalid field must stay red over the themed hover/focus border.
+export const errorInputClass = "!border-destructive focus:!ring-destructive/20";
 
 // ── Order-quantity helpers (inline checks on every order form) ──────────
 // Built from the validators above. The backend enforces the same rules

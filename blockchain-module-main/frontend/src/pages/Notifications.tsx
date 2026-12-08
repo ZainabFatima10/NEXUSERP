@@ -1,8 +1,10 @@
 // src/pages/Notifications.tsx
+import { PageLoader, EmptyArt } from "@/components/States";
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  CheckCheck, RefreshCw, Loader2, Bell, Archive, Search, Settings,
+  CheckCheck, RefreshCw, Bell, Archive, Search, Settings,
   Info, CheckCircle2, AlertTriangle, AlertOctagon,
 } from "lucide-react";
 import {
@@ -118,9 +120,7 @@ const Notifications = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 
@@ -163,7 +163,7 @@ const Notifications = () => {
       </div>
 
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex gap-1 flex-wrap bg-muted/30 p-1 w-fit" style={{ borderRadius: 20 }}>
+        <div className="flex gap-1 flex-wrap bg-muted/30 p-1 w-fit rounded-[20px]">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -171,7 +171,6 @@ const Notifications = () => {
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-all ${
                 tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
-              style={{ borderRadius: 20 }}
             >
               {t.label}
               {!!t.count && (
@@ -183,24 +182,24 @@ const Notifications = () => {
           ))}
         </div>
 
-        <div className="flex gap-2">
-          <select
+        <div className="flex gap-2 flex-1 min-w-[260px]">
+          <Select
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
-            className="text-xs px-3 py-2 rounded-lg border border-border bg-background"
+            className="text-xs px-3 py-2 rounded-xl border border-input bg-card hover:border-primary/50 transition-colors"
           >
             <option value="">All severities</option>
             <option value="info">Info</option>
             <option value="success">Success</option>
             <option value="warning">Warning</option>
             <option value="critical">Critical</option>
-          </select>
-          <div className="relative">
+          </Select>
+          <div className="relative flex-1">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Search..."
-              className="pl-8 pr-3 py-2 text-xs rounded-lg border border-border bg-background w-40"
+              className="pl-8 pr-3 py-2 text-xs rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
             />
           </div>
         </div>
@@ -208,12 +207,12 @@ const Notifications = () => {
 
       <div className="space-y-2">
         {error ? (
-          <div className="glass-card p-10 text-center text-muted-foreground">
+          <div className="glass-card p-10 text-center text-muted-foreground"><EmptyArt />
             <p className="text-sm">Failed to load notifications.</p>
             <button onClick={load} className="text-xs text-primary mt-2 hover:underline">Try again</button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="glass-card p-10 text-center text-muted-foreground">
+          <div className="glass-card p-10 text-center text-muted-foreground"><EmptyArt />
             <Bell size={32} className="mx-auto mb-2 opacity-30" />
             <p className="text-sm">No notifications in this view.</p>
           </div>

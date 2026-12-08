@@ -1,4 +1,5 @@
 // src/pages/procurement/VendorCommunication.tsx
+import { PageLoader } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import { Mail, RefreshCw, Loader2, CheckCircle2, XCircle, Clock } from "lucide-react";
 import {
@@ -92,9 +93,7 @@ const VendorCommunication = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin text-primary" size={40} />
-      </div>
+      <PageLoader />
     );
   }
 

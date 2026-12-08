@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import ScrollProgress from "./ScrollProgress";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const LINKS = [
   { href: "#modules", label: "Modules" },
@@ -44,13 +45,13 @@ const Navbar = () => {
       <ScrollProgress />
       <header
         className={`fixed top-0 inset-x-0 z-50 transition-colors duration-300 ${
-          scrolled ? "bg-navy-950/85 backdrop-blur-md border-b border-white/10" : "bg-transparent"
+          scrolled ? "bg-background/90 backdrop-blur-md border-b border-border" : "bg-transparent"
         }`}
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <a href="#top" className="flex items-center gap-2">
             <LogoMark size={32} />
-            <span className="font-heading font-bold text-white text-sm sm:text-base">NEXUS ERP</span>
+            <span className="font-heading font-bold text-foreground text-sm sm:text-base">NEXUS ERP</span>
           </a>
 
           <nav className="hidden md:flex items-center gap-8">
@@ -59,34 +60,36 @@ const Navbar = () => {
                 key={l.href}
                 href={l.href}
                 className={`relative text-sm py-1 transition-colors ${
-                  active === l.href ? "text-white" : "text-white/70 hover:text-white"
+                  active === l.href ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {l.label}
                 {active === l.href && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-px bg-gradient-to-r from-accent-cyan to-primary" />
+                  <span className="absolute -bottom-1 left-0 right-0 h-px bg-gradient-to-r from-primary to-accent" />
                 )}
               </a>
             ))}
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
-            <Link to="/become-a-vendor" className="text-sm text-white/80 hover:text-white transition-colors px-3 py-2">
+            <ThemeToggle />
+            <Link to="/become-a-vendor" className="text-sm text-foreground hover:text-foreground transition-colors px-3 py-2">
               Become a Vendor
             </Link>
-            <Link to="/login" className="text-sm text-white/80 hover:text-white transition-colors px-3 py-2">
+            <Link to="/login" className="text-sm text-foreground hover:text-foreground transition-colors px-3 py-2">
               Login
             </Link>
             <Link
               to="/signup"
-              className="text-sm font-medium px-4 py-2 rounded-lg bg-primary text-white hover:opacity-90 transition-opacity"
+              className="text-sm font-medium px-4 py-2 btn-navy"
             >
               Customer Portal
             </Link>
           </div>
 
+          <ThemeToggle className="md:hidden ml-auto mr-2" />
           <button
-            className="md:hidden text-white p-2 -mr-2"
+            className="md:hidden text-foreground p-2 -mr-2"
             onClick={() => setOpen((o) => !o)}
             aria-label="Toggle menu"
           >
@@ -95,13 +98,13 @@ const Navbar = () => {
         </div>
 
         {open && (
-          <div className="md:hidden bg-navy-950/95 backdrop-blur-md border-b border-white/10 px-5 py-4 space-y-3">
+          <div className="md:hidden bg-background/90 backdrop-blur-md border-b border-border px-5 py-4 space-y-3">
             {LINKS.map((l) => (
               <a
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="block text-sm text-white/80 hover:text-white py-1"
+                className="block text-sm text-foreground hover:text-foreground py-1"
               >
                 {l.label}
               </a>
@@ -109,15 +112,15 @@ const Navbar = () => {
             <Link
               to="/become-a-vendor"
               onClick={() => setOpen(false)}
-              className="block text-center text-sm text-white/90 border border-white/20 rounded-lg py-2"
+              className="block text-center text-sm text-foreground border border-border rounded-lg py-2"
             >
               Become a Vendor
             </Link>
             <div className="flex gap-3 pt-2">
-              <Link to="/login" className="flex-1 text-center text-sm text-white/90 border border-white/20 rounded-lg py-2">
+              <Link to="/login" className="flex-1 text-center text-sm text-foreground border border-border rounded-lg py-2">
                 Login
               </Link>
-              <Link to="/signup" className="flex-1 text-center text-sm bg-primary text-white rounded-lg py-2">
+              <Link to="/signup" className="flex-1 text-center text-sm bg-primary text-primary-foreground btn-radius py-2">
                 Customer Portal
               </Link>
             </div>

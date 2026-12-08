@@ -1,4 +1,5 @@
 // src/pages/Dashboard.tsx
+import CountUp from "@/components/CountUp";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -77,7 +78,7 @@ const Dashboard = () => {
         if (!cancelled) {
           setKpis([
             { label: "Total Inventory Items", value: String(totalItems), icon: Package, color: "text-primary" },
-            { label: "Active Orders", value: String(activeOrders), icon: ClipboardList, color: "text-accent-cyan" },
+            { label: "Active Orders", value: String(activeOrders), icon: ClipboardList, color: "text-primary" },
             { label: "Unresolved Complaints", value: String(unresolvedComplaints), icon: AlertTriangle, color: "text-warning" },
             {
               label: "Outage Risk Today",
@@ -122,7 +123,7 @@ const Dashboard = () => {
           {kpis.map((k) => (
             <div key={k.label} className="glass-card p-4 glow-cyan-hover">
               <k.icon size={18} className={`${k.color} mb-3`} />
-              <p className="text-2xl font-heading font-bold">{k.value}</p>
+              <p className="text-2xl font-heading font-bold">{/^(0|[1-9]\d*)$/.test(k.value) ? <CountUp value={Number(k.value)} /> : k.value}</p>
               <p className="text-xs text-muted-foreground mt-0.5">{k.label}</p>
             </div>
           ))}

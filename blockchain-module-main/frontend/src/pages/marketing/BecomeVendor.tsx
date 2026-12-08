@@ -1,10 +1,14 @@
 // src/pages/marketing/BecomeVendor.tsx
+import { Select } from "@/components/ui/select";
 import { useState, useEffect, ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2, ChevronRight, ChevronLeft, Upload, Plus, Trash2,
   Loader2, FileText, AlertCircle, Download, PartyPopper,
+  Building2, MapPin, Wallet, Package, ClipboardCheck, Users, Landmark,
 } from "lucide-react";
+import { motion } from "framer-motion";
+import Lottie from "@/components/Lottie";
 import Navbar from "@/components/marketing/Navbar";
 import Footer from "@/components/marketing/Footer";
 import {
@@ -28,15 +32,15 @@ const DOC_TYPES: { value: string; label: string }[] = [
   { value: "brochure", label: "Brochure (optional)" },
   { value: "authorization_letter", label: "Authorization Letter (optional)" },
 ];
+const STEP_ICONS = [Building2, MapPin, Wallet, FileText, Package, Landmark, ClipboardCheck];
 const STEPS = ["Company", "Contact & Location", "Commercial Terms", "Documents", "Catalogue", "Payout Details", "Review"];
 
 const inputCls =
-  "w-full px-4 py-2.5 rounded-lg bg-white/5 border border-white/15 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-accent-cyan/50 text-sm";
-const labelCls = "block text-sm font-medium text-white/70 mb-1.5";
-const cardCls = "bg-navy-900/60 border border-white/10 rounded-2xl p-6 sm:p-8";
+  "w-full h-11 px-4 rounded-xl bg-background border border-input text-foreground placeholder:text-muted-foreground/70 text-sm transition-[border-color,box-shadow] hover:border-primary/50 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15";
+const labelCls = "block text-xs font-medium text-muted-foreground mb-1.5";
 const chipCls = (active: boolean) =>
   `text-xs px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
-    active ? "bg-accent-cyan/20 border-accent-cyan/50 text-accent-cyan" : "bg-white/5 border-white/15 text-white/60 hover:border-white/30"
+    active ? "bg-primary/10 border-primary/50 text-primary" : "bg-muted/60 border-border text-muted-foreground hover:border-primary/50"
   }`;
 
 type FormState = Omit<VendorApplicationPayload, "items" | "consent" | "website_hp" | "payout_account">;
@@ -300,15 +304,15 @@ const BecomeVendor = () => {
       <div className="marketing min-h-screen">
         <Navbar />
         <div className="max-w-xl mx-auto px-5 pt-40 pb-28 text-center">
-          <PartyPopper className="mx-auto mb-4 text-accent-cyan" size={40} />
-          <h1 className="text-2xl font-heading font-bold text-white mb-2">Application Received</h1>
-          <p className="text-white/60 mb-6">
+          <Lottie name="success" icon={PartyPopper} loop={false} compact className="w-32 mx-auto mb-4" />
+          <h1 className="text-2xl font-heading font-bold text-foreground mb-2">Application Received</h1>
+          <p className="text-muted-foreground mb-6">
             Your reference number is below. We'll email you the moment a decision is made.
           </p>
-          <div className="font-mono text-xl font-bold text-accent-cyan bg-white/5 border border-white/15 rounded-xl py-4 mb-8">
+          <div className="font-mono text-xl font-bold text-primary bg-muted/60 border border-border rounded-xl py-4 mb-8">
             {result.reference_code}
           </div>
-          <Link to="/" className="inline-block px-6 py-2.5 rounded-lg bg-primary text-white text-sm font-medium hover:opacity-90">
+          <Link to="/" className="inline-block px-7 py-2.5 btn-navy text-sm font-medium">
             Back to Home
           </Link>
         </div>
@@ -320,36 +324,52 @@ const BecomeVendor = () => {
   return (
     <div className="marketing min-h-screen">
       <Navbar />
-      <div className="max-w-3xl mx-auto px-5 pt-32 pb-28">
-        <div className="text-center mb-10">
-          <h1 className="text-3xl sm:text-4xl font-heading font-bold text-white mb-3">Become a Vendor</h1>
-          <p className="text-white/60 max-w-xl mx-auto">
-            Apply to supply NEXUS ERP's procurement network. No account needed — once approved,
-            order requests come straight to your inbox with a one-click Accept/Reject.
-          </p>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-24">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-[28px] border border-border bg-card shadow-pop overflow-hidden"
+        >
+        <div className="flex items-center gap-6 px-6 sm:px-10 py-7 border-b border-border">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-3xl sm:text-4xl font-heading font-bold text-foreground mb-2">Become a Vendor</h1>
+            <p className="text-muted-foreground max-w-xl">
+              Apply to supply NEXUS ERP's procurement network. No account needed — once approved,
+              order requests come straight to your inbox with a one-click Accept/Reject.
+            </p>
+          </div>
+          <Lottie name="vendor-handshake" icon={Users} compact className="hidden md:block w-28 flex-shrink-0" />
         </div>
 
-        {/* Stepper */}
-        <div className="flex items-center justify-between mb-10 overflow-x-auto scroll-thin pb-2">
-          {STEPS.map((label, i) => (
-            <div key={label} className="flex items-center flex-shrink-0">
-              <div className="flex flex-col items-center gap-1.5">
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
-                    i < step ? "bg-accent-cyan text-navy-950" : i === step ? "bg-primary text-white" : "bg-white/10 text-white/40"
-                  }`}
-                >
-                  {i < step ? <CheckCircle2 size={16} /> : i + 1}
+        <div className="grid lg:grid-cols-[250px_minmax(0,1fr)]">
+        {/* Stepper — vertical rail on desktop, scrolling row on mobile */}
+        <div className="flex lg:flex-col gap-1 lg:gap-0 overflow-x-auto scroll-thin px-4 py-4 lg:px-0 lg:py-8 border-b lg:border-b-0 lg:border-r border-border">
+          {STEPS.map((label, i) => {
+            const StepIcon = STEP_ICONS[i];
+            return (
+              <div key={label} className="flex lg:flex-row-reverse items-center flex-shrink-0 lg:pr-0">
+                {/* Rail + node */}
+                <div className="hidden lg:flex flex-col items-center self-stretch w-0 relative">
+                  <span className={`absolute top-0 bottom-0 w-px ${i < step ? "bg-primary" : "bg-border"}`} />
+                  <span className={`relative my-auto w-2 h-2 rounded-full border ${i <= step ? "bg-primary border-primary" : "bg-card border-border"}`} />
                 </div>
-                <span className={`text-[11px] whitespace-nowrap ${i === step ? "text-white" : "text-white/40"}`}>{label}</span>
+                <div className="flex flex-col lg:flex-row-reverse items-center gap-1.5 lg:gap-3 px-2 lg:px-5 lg:py-3.5 lg:flex-1 lg:justify-start">
+                  <div
+                    className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-colors duration-300 ${
+                      i < step ? "bg-primary/15 text-primary" : i === step ? "bg-primary text-primary-foreground shadow-glow-primary" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {i < step ? <CheckCircle2 size={17} /> : <StepIcon size={17} />}
+                  </div>
+                  <span className={`text-[11px] lg:text-sm whitespace-nowrap lg:flex-1 lg:text-right ${i === step ? "text-foreground font-medium" : "text-muted-foreground"}`}>{label}</span>
+                </div>
               </div>
-              {i < STEPS.length - 1 && (
-                <div className={`h-px w-6 sm:w-10 mx-1 ${i < step ? "bg-accent-cyan" : "bg-white/10"}`} />
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
 
+        <div className="p-5 sm:p-8 lg:p-10 min-w-0">
         {errors.length > 0 && (
           <div className="mb-6 bg-destructive/10 border border-destructive/30 rounded-xl p-4 flex items-start gap-3">
             <AlertCircle size={18} className="text-destructive flex-shrink-0 mt-0.5" />
@@ -359,11 +379,17 @@ const BecomeVendor = () => {
           </div>
         )}
 
-        <div className={cardCls}>
+        <div>
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          >
           {/* STEP 0 — Company */}
           {step === 0 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-heading font-bold text-white mb-1">Company Details</h2>
+              <h2 className="text-lg font-heading font-bold text-foreground mb-1">Company Details</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Legal Company Name *</label>
@@ -424,10 +450,10 @@ const BecomeVendor = () => {
                 </div>
                 <div>
                   <label className={labelCls}>Employees</label>
-                  <select className={inputCls} value={form.employee_range} onChange={(e) => update("employee_range", e.target.value)}>
-                    <option value="" className="bg-navy-900">Select range</option>
-                    {EMPLOYEE_RANGES.map((r) => <option key={r} value={r} className="bg-navy-900">{r}</option>)}
-                  </select>
+                  <Select className={inputCls} value={form.employee_range} onChange={(e) => update("employee_range", e.target.value)}>
+                    <option value="">Select range</option>
+                    {EMPLOYEE_RANGES.map((r) => <option key={r} value={r}>{r}</option>)}
+                  </Select>
                 </div>
                 <div>
                   <label className={labelCls}>Website</label>
@@ -450,7 +476,7 @@ const BecomeVendor = () => {
           {/* STEP 1 — Contact & Location */}
           {step === 1 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-heading font-bold text-white mb-1">Contact &amp; Location</h2>
+              <h2 className="text-lg font-heading font-bold text-foreground mb-1">Contact &amp; Location</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Primary Contact Name *</label>
@@ -478,7 +504,7 @@ const BecomeVendor = () => {
                   onBlur={() => setFieldError("order_email", vOrderEmail())}
                 />
                 <FieldError message={fieldErrors.order_email} />
-                <p className="text-xs text-white/40 mt-1">Purchase order requests will be sent here — we'll email a verification link too.</p>
+                <p className="text-xs text-muted-foreground mt-1">Purchase order requests will be sent here — we'll email a verification link too.</p>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
@@ -500,7 +526,7 @@ const BecomeVendor = () => {
               <div>
                 <label className={labelCls}>Registered Address *</label>
                 <textarea
-                  className={`${inputCls} ${fieldErrors.address ? errorInputClass : ""}`}
+                  className={`${inputCls} !h-auto py-2.5 ${fieldErrors.address ? errorInputClass : ""}`}
                   rows={2}
                   value={form.address}
                   onChange={(e) => update("address", e.target.value)}
@@ -521,10 +547,10 @@ const BecomeVendor = () => {
                 </div>
                 <div>
                   <label className={labelCls}>Province *</label>
-                  <select className={inputCls} value={form.province} onChange={(e) => update("province", e.target.value)}>
-                    <option value="" className="bg-navy-900">Select province</option>
-                    {PK_PROVINCES.map((p) => <option key={p} value={p} className="bg-navy-900">{p}</option>)}
-                  </select>
+                  <Select className={inputCls} value={form.province} onChange={(e) => update("province", e.target.value)}>
+                    <option value="">Select province</option>
+                    {PK_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+                  </Select>
                 </div>
                 <div>
                   <label className={labelCls}>Postal Code</label>
@@ -551,7 +577,7 @@ const BecomeVendor = () => {
           {/* STEP 2 — Commercial Terms */}
           {step === 2 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-heading font-bold text-white mb-1">Commercial Terms</h2>
+              <h2 className="text-lg font-heading font-bold text-foreground mb-1">Commercial Terms</h2>
               <div className="grid sm:grid-cols-3 gap-4">
                 <div>
                   <label className={labelCls}>Standard Lead Time (days)</label>
@@ -594,26 +620,26 @@ const BecomeVendor = () => {
           {/* STEP 3 — Documents */}
           {step === 3 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-heading font-bold text-white mb-1">Documents</h2>
-              <p className="text-sm text-white/50 mb-2">PDF, JPG or PNG — max 5 MB each.</p>
+              <h2 className="text-lg font-heading font-bold text-foreground mb-1">Documents</h2>
+              <p className="text-sm text-muted-foreground mb-2">PDF, JPG or PNG — max 5 MB each.</p>
               {DOC_TYPES.map((dt) => {
                 const existing = documents.find((d) => d.doc_type === dt.value);
                 return (
-                  <div key={dt.value} className="flex items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-lg px-4 py-3">
+                  <div key={dt.value} className="flex items-center justify-between gap-3 bg-background border border-border rounded-xl px-4 py-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <FileText size={18} className="text-white/40 flex-shrink-0" />
+                      <FileText size={18} className="text-muted-foreground flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm text-white">{dt.label}</p>
-                        {existing && <p className="text-xs text-accent-cyan truncate">{existing.file.name}</p>}
+                        <p className="text-sm text-foreground">{dt.label}</p>
+                        {existing && <p className="text-xs text-primary truncate">{existing.file.name}</p>}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {existing && (
-                        <button type="button" onClick={() => removeDoc(dt.value)} className="text-white/40 hover:text-destructive">
+                        <button type="button" onClick={() => removeDoc(dt.value)} className="text-muted-foreground hover:text-destructive">
                           <Trash2 size={16} />
                         </button>
                       )}
-                      <label className="text-xs font-medium px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 cursor-pointer text-white">
+                      <label className="text-xs font-medium px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 cursor-pointer text-primary transition-colors">
                         {existing ? "Replace" : "Upload"}
                         <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={handleDocUpload(dt.value)} />
                       </label>
@@ -628,16 +654,16 @@ const BecomeVendor = () => {
           {step === 4 && (
             <div className="space-y-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
-                <h2 className="text-lg font-heading font-bold text-white mb-1">Items &amp; Unit Prices</h2>
-                <a href={getVendorTemplateUrl()} className="inline-flex items-center gap-1.5 text-xs text-accent-cyan hover:underline">
+                <h2 className="text-lg font-heading font-bold text-foreground mb-1">Items &amp; Unit Prices</h2>
+                <a href={getVendorTemplateUrl()} className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
                   <Download size={14} /> Download template
                 </a>
               </div>
 
-              <div className="border border-dashed border-white/20 rounded-xl p-5 text-center">
-                <Upload size={22} className="mx-auto text-white/40 mb-2" />
-                <p className="text-sm text-white/60 mb-2">Drop or choose a .xlsx / .csv catalogue file</p>
-                <label className="inline-block text-xs font-medium px-4 py-2 rounded-lg bg-white/10 hover:bg-white/15 cursor-pointer text-white">
+              <div className="border border-dashed border-border rounded-xl p-5 text-center">
+                <Upload size={22} className="mx-auto text-muted-foreground mb-2" />
+                <p className="text-sm text-muted-foreground mb-2">Drop or choose a .xlsx / .csv catalogue file</p>
+                <label className="inline-block text-xs font-medium px-4 py-2 rounded-lg bg-muted hover:bg-muted cursor-pointer text-foreground">
                   {parsing ? <Loader2 size={14} className="inline animate-spin mr-1" /> : null}
                   Choose File
                   <input type="file" accept=".xlsx,.csv" className="hidden" onChange={handleFileUpload} disabled={parsing} />
@@ -645,8 +671,8 @@ const BecomeVendor = () => {
               </div>
 
               {parsePreview && (
-                <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-                  <p className="text-sm text-white">
+                <div className="bg-muted/60 border border-border rounded-xl p-4 space-y-3">
+                  <p className="text-sm text-foreground">
                     {parsePreview.valid.length} valid row{parsePreview.valid.length === 1 ? "" : "s"}
                     {parsePreview.invalid.length > 0 && (
                       <span className="text-warning"> · {parsePreview.invalid.length} row(s) need fixing</span>
@@ -655,17 +681,17 @@ const BecomeVendor = () => {
                   {parsePreview.invalid.length > 0 && (
                     <div className="max-h-40 overflow-y-auto scroll-thin space-y-1">
                       {parsePreview.invalid.map((r) => (
-                        <div key={r.row_number} className="text-xs text-white/60">
+                        <div key={r.row_number} className="text-xs text-muted-foreground">
                           Row {r.row_number} ({r.name || "unnamed"}): {r.errors.join(", ")}
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="flex gap-2">
-                    <button type="button" onClick={mergeParsedRows} disabled={parsePreview.valid.length === 0} className="text-xs font-medium px-3 py-1.5 rounded-lg bg-accent-cyan/20 text-accent-cyan disabled:opacity-40">
+                    <button type="button" onClick={mergeParsedRows} disabled={parsePreview.valid.length === 0} className="text-xs font-medium px-3 py-1.5 rounded-lg bg-accent/20 text-primary disabled:opacity-40">
                       Add {parsePreview.valid.length} valid row(s) to grid
                     </button>
-                    <button type="button" onClick={() => setParsePreview(null)} className="text-xs font-medium px-3 py-1.5 rounded-lg bg-white/10 text-white/70">
+                    <button type="button" onClick={() => setParsePreview(null)} className="text-xs font-medium px-3 py-1.5 rounded-lg bg-muted text-muted-foreground">
                       Dismiss
                     </button>
                   </div>
@@ -675,7 +701,7 @@ const BecomeVendor = () => {
               <div className="overflow-x-auto scroll-thin">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs text-white/40 uppercase">
+                    <tr className="text-left text-xs text-muted-foreground uppercase">
                       <th className="py-2 pr-2">Name *</th>
                       <th className="py-2 pr-2">SKU</th>
                       <th className="py-2 pr-2">Category</th>
@@ -688,7 +714,7 @@ const BecomeVendor = () => {
                   </thead>
                   <tbody>
                     {items.map((item, idx) => (
-                      <tr key={idx} className="border-t border-white/10 align-top">
+                      <tr key={idx} className="border-t border-border align-top">
                         <td className="py-1.5 pr-2">
                           <input
                             className={`${inputCls} ${fieldErrors[`item_${idx}_name`] ? errorInputClass : ""}`}
@@ -700,10 +726,10 @@ const BecomeVendor = () => {
                         </td>
                         <td className="py-1.5 pr-2"><input className={inputCls} value={item.sku || ""} onChange={(e) => updateRow(idx, { sku: e.target.value })} /></td>
                         <td className="py-1.5 pr-2">
-                          <select className={inputCls} value={item.category || ""} onChange={(e) => updateRow(idx, { category: e.target.value })}>
-                            <option value="" className="bg-navy-900">—</option>
-                            {categories.map((c) => <option key={c} value={c} className="bg-navy-900">{c}</option>)}
-                          </select>
+                          <Select className={inputCls} value={item.category || ""} onChange={(e) => updateRow(idx, { category: e.target.value })}>
+                            <option value="">—</option>
+                            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                          </Select>
                         </td>
                         <td className="py-1.5 pr-2">
                           <input
@@ -744,13 +770,13 @@ const BecomeVendor = () => {
                           />
                           <FieldError message={fieldErrors[`item_${idx}_lead`]} />
                         </td>
-                        <td className="py-1.5"><button type="button" onClick={() => removeRow(idx)} className="text-white/40 hover:text-destructive"><Trash2 size={15} /></button></td>
+                        <td className="py-1.5"><button type="button" onClick={() => removeRow(idx)} className="text-muted-foreground hover:text-destructive"><Trash2 size={15} /></button></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <button type="button" onClick={addManualRow} className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white">
+              <button type="button" onClick={addManualRow} className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-muted hover:bg-muted text-foreground">
                 <Plus size={14} /> Add Row
               </button>
             </div>
@@ -759,8 +785,8 @@ const BecomeVendor = () => {
           {/* STEP 5 — Payout Details */}
           {step === 5 && (
             <div className="space-y-5">
-              <h2 className="text-lg font-heading font-bold text-white mb-1">Payout Details</h2>
-              <p className="text-sm text-white/50">
+              <h2 className="text-lg font-heading font-bold text-foreground mb-1">Payout Details</h2>
+              <p className="text-sm text-muted-foreground">
                 Where NEXUS ERP sends your money. Payouts are released after a buyer confirms delivery and
                 approves receipt — this account is verified by our team before your first order can be approved.
               </p>
@@ -769,8 +795,8 @@ const BecomeVendor = () => {
                 <button
                   type="button"
                   onClick={() => setPayoutMethod("bank_account")}
-                  className={`flex-1 py-2.5 rounded-lg text-sm font-medium border transition-colors ${
-                    payoutMethod === "bank_account" ? "bg-accent-cyan/20 border-accent-cyan/50 text-accent-cyan" : "bg-white/5 border-white/15 text-white/60"
+                  className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
+                    payoutMethod === "bank_account" ? "bg-primary/10 border-primary/50 text-primary" : "bg-muted/60 border-border text-muted-foreground hover:border-primary/50"
                   }`}
                 >
                   Bank Account
@@ -778,8 +804,8 @@ const BecomeVendor = () => {
                 <button
                   type="button"
                   onClick={() => setPayoutMethod("mobile_wallet")}
-                  className={`flex-1 py-2.5 rounded-lg text-sm font-medium border transition-colors ${
-                    payoutMethod === "mobile_wallet" ? "bg-accent-cyan/20 border-accent-cyan/50 text-accent-cyan" : "bg-white/5 border-white/15 text-white/60"
+                  className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
+                    payoutMethod === "mobile_wallet" ? "bg-primary/10 border-primary/50 text-primary" : "bg-muted/60 border-border text-muted-foreground hover:border-primary/50"
                   }`}
                 >
                   Mobile Wallet
@@ -848,15 +874,15 @@ const BecomeVendor = () => {
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className={labelCls}>Wallet Provider *</label>
-                    <select
+                    <Select
                       className={`${inputCls} ${fieldErrors.payoutWalletProvider ? errorInputClass : ""}`}
                       value={payoutWalletProvider}
                       onChange={(e) => setPayoutWalletProvider(e.target.value)}
                       onBlur={() => setFieldError("payoutWalletProvider", vPayoutWalletProvider())}
                     >
-                      <option value="" className="bg-navy-900">Select provider</option>
-                      {walletProviders.map((p) => <option key={p.value} value={p.value} className="bg-navy-900">{p.label}</option>)}
-                    </select>
+                      <option value="">Select provider</option>
+                      {walletProviders.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                    </Select>
                     <FieldError message={fieldErrors.payoutWalletProvider} />
                   </div>
                   <div>
@@ -878,26 +904,26 @@ const BecomeVendor = () => {
           {/* STEP 6 — Review & Submit */}
           {step === 6 && (
             <div className="space-y-5">
-              <h2 className="text-lg font-heading font-bold text-white mb-1">Review &amp; Submit</h2>
+              <h2 className="text-lg font-heading font-bold text-foreground mb-1">Review &amp; Submit</h2>
               <div className="grid sm:grid-cols-2 gap-4 text-sm">
-                <div className="bg-white/5 rounded-lg p-4">
-                  <p className="text-white/40 text-xs uppercase mb-1">Company</p>
-                  <p className="text-white">{form.legal_company_name} ({form.business_type})</p>
-                  <p className="text-white/60">{form.city}, {form.province}</p>
+                <div className="bg-background border border-border rounded-xl p-4">
+                  <p className="text-muted-foreground text-xs uppercase mb-1">Company</p>
+                  <p className="text-foreground">{form.legal_company_name} ({form.business_type})</p>
+                  <p className="text-muted-foreground">{form.city}, {form.province}</p>
                 </div>
-                <div className="bg-white/5 rounded-lg p-4">
-                  <p className="text-white/40 text-xs uppercase mb-1">Contact</p>
-                  <p className="text-white">{form.contact_name}</p>
-                  <p className="text-white/60">{form.order_email} · {form.mobile}</p>
+                <div className="bg-background border border-border rounded-xl p-4">
+                  <p className="text-muted-foreground text-xs uppercase mb-1">Contact</p>
+                  <p className="text-foreground">{form.contact_name}</p>
+                  <p className="text-muted-foreground">{form.order_email} · {form.mobile}</p>
                 </div>
-                <div className="bg-white/5 rounded-lg p-4">
-                  <p className="text-white/40 text-xs uppercase mb-1">Catalogue</p>
-                  <p className="text-white">{items.length} item(s) · {documents.length} document(s) attached</p>
+                <div className="bg-background border border-border rounded-xl p-4">
+                  <p className="text-muted-foreground text-xs uppercase mb-1">Catalogue</p>
+                  <p className="text-foreground">{items.length} item(s) · {documents.length} document(s) attached</p>
                 </div>
-                <div className="bg-white/5 rounded-lg p-4">
-                  <p className="text-white/40 text-xs uppercase mb-1">Payout Account</p>
-                  <p className="text-white">{payoutAccountTitle || "—"}</p>
-                  <p className="text-white/60 font-mono">
+                <div className="bg-background border border-border rounded-xl p-4">
+                  <p className="text-muted-foreground text-xs uppercase mb-1">Payout Account</p>
+                  <p className="text-foreground">{payoutAccountTitle || "—"}</p>
+                  <p className="text-muted-foreground font-mono">
                     {payoutMethod === "bank_account"
                       ? `${payoutBankName || "—"} · •••• ${payoutIban.replace(/\s/g, "").slice(-4) || "----"}`
                       : `${walletProviders.find((p) => p.value === payoutWalletProvider)?.label || "—"} · •••• ${payoutWalletNumber.slice(-4) || "----"}`}
@@ -915,7 +941,7 @@ const BecomeVendor = () => {
 
               <label className="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-                <span className="text-sm text-white/70">
+                <span className="text-sm text-muted-foreground">
                   I confirm the information provided is accurate and agree to NEXUS ERP's vendor terms.
                   I understand this submission does not guarantee approval.
                 </span>
@@ -923,7 +949,7 @@ const BecomeVendor = () => {
 
               <button
                 type="button" onClick={handleSubmit} disabled={submitting}
-                className="w-full py-3 font-semibold rounded-lg bg-primary text-white hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full h-12 font-semibold btn-navy disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {submitting ? <Loader2 size={16} className="animate-spin" /> : null}
                 Submit Application
@@ -931,24 +957,29 @@ const BecomeVendor = () => {
             </div>
           )}
 
+          </motion.div>
+
           {/* Nav buttons */}
-          <div className="flex items-center justify-between mt-8 pt-6 border-t border-white/10">
+          <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
             <button
               type="button" onClick={goBack} disabled={step === 0}
-              className="inline-flex items-center gap-1 text-sm text-white/60 hover:text-white disabled:opacity-30"
+              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground disabled:opacity-30"
             >
               <ChevronLeft size={16} /> Back
             </button>
             {step < STEPS.length - 1 && (
               <button
                 type="button" onClick={goNext}
-                className="inline-flex items-center gap-1 text-sm font-medium px-5 py-2.5 rounded-lg bg-primary text-white hover:opacity-90"
+                className="inline-flex items-center gap-1 text-sm font-semibold px-7 h-11 btn-navy"
               >
                 Next <ChevronRight size={16} />
               </button>
             )}
           </div>
         </div>
+        </div>
+        </div>
+        </motion.div>
       </div>
       <Footer />
     </div>

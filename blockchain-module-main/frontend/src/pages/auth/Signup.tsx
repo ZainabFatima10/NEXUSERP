@@ -1,11 +1,13 @@
 // src/pages/auth/Signup.tsx
 import { useState, FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { UserPlus, Loader2 } from "lucide-react";
+import { UserPlus, Loader2, Headphones } from "lucide-react";
+import { motion } from "framer-motion";
 import { LogoMark } from "@/components/Logo";
+import AuthLayout from "@/components/AuthLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import FieldError from "@/components/FieldError";
-import { validate, required, isEmail, minLength, noSpecialChars, errorInputClass } from "@/lib/validation";
+import { validate, required, isEmail, minLength, noSpecialChars } from "@/lib/validation";
 
 // Public self-signup only ever creates a Customer Portal account — admin-side
 // roles (Admin / Customer Rep / Procurement Manager) are provisioned by an
@@ -48,19 +50,20 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12 relative overflow-hidden">
-      <div className="absolute inset-0 grid-bg opacity-40 pointer-events-none" />
-
-      <div className="w-full max-w-sm relative">
-        <Link to="/" className="flex items-center justify-center gap-2 mb-8">
+    <AuthLayout
+      animation="signup-customer"
+      formSide="right"
+      animationIcon={Headphones}
+      brand={
+        <Link to="/" className="flex items-center justify-center gap-2 mb-5">
           <LogoMark size={36} />
           <div className="text-left">
             <p className="font-heading font-bold leading-tight">NEXUS ERP</p>
             <p className="text-[10px] text-muted-foreground leading-tight">PowerGrid Optimizer</p>
           </div>
         </Link>
-
-        <div className="glass-card p-7">
+      }
+    >
           <h1 className="text-xl font-heading font-bold text-center">Create Your Customer Account</h1>
           <p className="text-sm text-muted-foreground text-center mt-1 mb-6">
             Log complaints by voice or chat and track them here. Staff accounts are
@@ -69,64 +72,76 @@ const Signup = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1.5">Full Name</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5 pl-4">Full Name</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onBlur={() => setFieldErrors((f) => ({ ...f, name: validateName() }))}
                 placeholder="John Doe"
-                className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm ${fieldErrors.name ? errorInputClass : "border-border"}`}
+                aria-invalid={!!error || !!fieldErrors.name}
+                className="auth-input"
               />
               <FieldError message={fieldErrors.name} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1.5">Email</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5 pl-4">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => setFieldErrors((f) => ({ ...f, email: validateEmail() }))}
                 placeholder="john@nexus.com"
-                className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm ${fieldErrors.email ? errorInputClass : "border-border"}`}
+                aria-invalid={!!error || !!fieldErrors.email}
+                className="auth-input"
               />
               <FieldError message={fieldErrors.email} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1.5">Password</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5 pl-4">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onBlur={() => setFieldErrors((f) => ({ ...f, password: validatePassword() }))}
                 placeholder="••••••••"
-                className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm ${fieldErrors.password ? errorInputClass : "border-border"}`}
+                aria-invalid={!!error || !!fieldErrors.password}
+                className="auth-input"
               />
               <FieldError message={fieldErrors.password} />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1.5">Confirm Password</label>
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5 pl-4">Confirm Password</label>
               <input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 onBlur={() => setFieldErrors((f) => ({ ...f, confirmPassword: validateConfirm() }))}
                 placeholder="••••••••"
-                className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm ${fieldErrors.confirmPassword ? errorInputClass : "border-border"}`}
+                aria-invalid={!!error || !!fieldErrors.confirmPassword}
+                className="auth-input"
               />
               <FieldError message={fieldErrors.confirmPassword} />
             </div>
 
             {error && (
-              <div className="text-xs text-destructive bg-destructive/10 rounded-lg px-3 py-2">{error}</div>
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0, x: [0, -5, 5, -3, 3, 0] }}
+                transition={{ duration: 0.35 }}
+                className="text-xs text-destructive bg-destructive/10 border border-destructive/30 rounded-2xl px-4 py-2.5"
+              >
+                {error}
+              </motion.div>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 font-semibold btn-navy flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full h-12 font-semibold btn-navy flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {loading ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}
               Create Account
@@ -139,9 +154,7 @@ const Signup = () => {
               Login
             </Link>
           </p>
-        </div>
-      </div>
-    </div>
+    </AuthLayout>
   );
 };
 

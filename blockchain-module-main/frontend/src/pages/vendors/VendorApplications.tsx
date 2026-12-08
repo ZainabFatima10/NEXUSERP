@@ -1,5 +1,6 @@
 // src/pages/vendors/VendorApplications.tsx
 // Shared across /admin/vendor-applications and /procurement/vendor-applications.
+import { PageLoader, EmptyArt } from "@/components/States";
 import { useEffect, useState, useCallback } from "react";
 import {
   Loader2, Search, CheckCircle2, XCircle, Clock, HelpCircle, FileText,
@@ -35,7 +36,7 @@ const CHECKLIST_ITEMS: { key: string; label: string }[] = [
 const statusBadge = (status: string) => {
   const map: Record<string, { cls: string; icon: typeof Clock; label: string }> = {
     pending:    { cls: "bg-warning/10 text-warning", icon: Clock, label: "Pending" },
-    needs_info: { cls: "bg-accent-violet/10 text-accent-violet", icon: HelpCircle, label: "Needs Info" },
+    needs_info: { cls: "bg-primary/10 text-primary", icon: HelpCircle, label: "Needs Info" },
     approved:   { cls: "bg-success/10 text-success", icon: CheckCircle2, label: "Approved" },
     rejected:   { cls: "bg-destructive/10 text-destructive", icon: XCircle, label: "Rejected" },
   };
@@ -230,28 +231,28 @@ const VendorApplications = () => {
               key={t.key}
               onClick={() => setTab(t.key)}
               className={`text-sm font-medium px-4 py-2 rounded-lg transition-colors ${
-                tab === t.key ? "bg-primary text-white" : "bg-muted/40 text-muted-foreground hover:bg-muted/60"
+                tab === t.key ? "bg-primary text-primary-foreground" : "bg-muted/40 text-muted-foreground hover:bg-muted/60"
               }`}
             >
               {t.label} {counts[t.key] != null && <span className="ml-1 opacity-70">({counts[t.key]})</span>}
             </button>
           ))}
         </div>
-        <div className="relative">
+        <div className="relative flex-1 min-w-[220px]">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search company, reference, email..."
-            className="pl-9 pr-3 py-2 text-sm rounded-lg border border-border bg-background w-64"
+            className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
           />
         </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={36} /></div>
+        <PageLoader />
       ) : applications.length === 0 ? (
-        <div className="glass-card p-10 text-center text-muted-foreground text-sm">No applications in this tab.</div>
+        <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />No applications in this tab.</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-1 space-y-2 max-h-[70vh] overflow-y-auto scroll-thin">
@@ -273,7 +274,7 @@ const VendorApplications = () => {
 
           <div className="lg:col-span-2">
             {detailLoading ? (
-              <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary" size={28} /></div>
+              <PageLoader />
             ) : detail ? (
               <div className="glass-card p-5 space-y-5">
                 <div className="flex items-start justify-between flex-wrap gap-3">
@@ -446,15 +447,15 @@ const VendorApplications = () => {
                   <div className="bg-destructive/10 text-destructive text-sm rounded-lg p-3">Rejected: {detail.rejection_reason}</div>
                 )}
                 {detail.admin_notes && detail.status === "needs_info" && (
-                  <div className="bg-accent-violet/10 text-accent-violet text-sm rounded-lg p-3">Requested info: {detail.admin_notes}</div>
+                  <div className="bg-primary/10 text-primary text-sm rounded-lg p-3">Requested info: {detail.admin_notes}</div>
                 )}
 
                 {(detail.status === "pending" || detail.status === "needs_info") && (
                   <div className="flex gap-2 pt-2 border-t border-border">
-                    <button onClick={handleApprove} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-success text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                    <button onClick={handleApprove} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-success text-success-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
                       Approve
                     </button>
-                    <button onClick={() => { setShowRejectModal(true); setRejectReasonError(null); }} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-destructive text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                    <button onClick={() => { setShowRejectModal(true); setRejectReasonError(null); }} disabled={acting} className="flex-1 py-2.5 rounded-lg bg-destructive text-destructive-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
                       Reject
                     </button>
                     {detail.status === "pending" && (
@@ -466,14 +467,14 @@ const VendorApplications = () => {
                 )}
               </div>
             ) : (
-              <div className="glass-card p-10 text-center text-muted-foreground text-sm">Select an application</div>
+              <div className="glass-card p-10 text-center text-muted-foreground text-sm"><EmptyArt />Select an application</div>
             )}
           </div>
         </div>
       )}
 
       {showRejectModal && (
-        <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Reject Application</h3>
             <textarea
@@ -485,7 +486,7 @@ const VendorApplications = () => {
             <FieldError message={rejectReasonError} />
             <div className="flex gap-2 justify-end">
               <button onClick={() => setShowRejectModal(false)} className="px-4 py-2 text-sm rounded-lg border border-border">Cancel</button>
-              <button onClick={handleReject} disabled={!rejectReason.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-destructive text-white disabled:opacity-50">
+              <button onClick={handleReject} disabled={!rejectReason.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-destructive text-destructive-foreground disabled:opacity-50">
                 Reject
               </button>
             </div>
@@ -494,7 +495,7 @@ const VendorApplications = () => {
       )}
 
       {showInfoModal && (
-        <ModalPortal><div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <ModalPortal><div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-background rounded-xl p-6 max-w-md w-full space-y-4">
             <h3 className="font-heading font-bold text-lg">Request More Information</h3>
             <textarea
@@ -506,7 +507,7 @@ const VendorApplications = () => {
             <FieldError message={infoNoteError} />
             <div className="flex gap-2 justify-end">
               <button onClick={() => setShowInfoModal(false)} className="px-4 py-2 text-sm rounded-lg border border-border">Cancel</button>
-              <button onClick={handleRequestInfo} disabled={!infoNote.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-primary text-white disabled:opacity-50">
+              <button onClick={handleRequestInfo} disabled={!infoNote.trim() || acting} className="px-4 py-2 text-sm rounded-lg bg-primary text-primary-foreground disabled:opacity-50">
                 Send
               </button>
             </div>

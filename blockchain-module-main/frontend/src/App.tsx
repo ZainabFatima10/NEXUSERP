@@ -1,6 +1,8 @@
 // src/App.tsx
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ToastProvider } from "@/hooks/use-toast";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AdminLayout from "@/layouts/AdminLayout";
@@ -39,6 +41,9 @@ import CustomerPortal from "@/pages/portal/CustomerPortal";
 
 function App() {
   return (
+    <ThemeProvider>
+    {/* Honour the OS "reduce motion" setting for every framer-motion animation */}
+    <MotionConfig reducedMotion="user">
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
@@ -110,6 +115,8 @@ function App() {
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
+    </MotionConfig>
+    </ThemeProvider>
   );
 }
 

@@ -12,10 +12,10 @@ import { getPublicShipment, submitVendorShipmentUpdate, PublicShipment } from "@
 import FieldError from "@/components/FieldError";
 import { validate, required, errorInputClass } from "@/lib/validation";
 
-const cardCls = "bg-navy-900/60 border border-white/10 rounded-2xl p-6 sm:p-8";
+const cardCls = "bg-card/80 border border-border rounded-2xl p-6 sm:p-8";
 const inputCls =
-  "w-full px-4 py-2.5 rounded-lg bg-white/5 border border-white/15 text-white placeholder:text-white/30 text-sm focus:outline-none focus:ring-2 focus:ring-accent-cyan/50";
-const labelCls = "block text-sm font-medium text-white/70 mb-1.5";
+  "w-full px-4 py-2.5 rounded-lg bg-muted/60 border border-border text-foreground placeholder:text-muted-foreground/70 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50";
+const labelCls = "block text-sm font-medium text-muted-foreground mb-1.5";
 
 const STATUS_LABELS: Record<string, string> = {
   Preparing: "Preparing", Dispatched: "Dispatched", InTransit: "In Transit",
@@ -118,25 +118,25 @@ const VendorShipmentUpdate = () => {
       <Navbar />
       <div className="max-w-xl mx-auto px-5 pt-32 pb-28">
         {loading ? (
-          <div className="flex justify-center py-20"><Loader2 className="animate-spin text-accent-cyan" size={36} /></div>
+          <div className="flex justify-center py-20"><Loader2 className="animate-spin text-primary" size={36} /></div>
         ) : error && !orderCode ? (
           <div className={`${cardCls} text-center`}>
             <AlertCircle className="mx-auto mb-4 text-destructive" size={36} />
-            <h1 className="text-xl font-heading font-bold text-white mb-2">Link Unavailable</h1>
-            <p className="text-white/60">{error}</p>
+            <h1 className="text-xl font-heading font-bold text-foreground mb-2">Link Unavailable</h1>
+            <p className="text-muted-foreground">{error}</p>
           </div>
         ) : (
           <div className={cardCls}>
-            <h1 className="text-2xl font-heading font-bold text-white mb-1">Order {orderCode}</h1>
-            <p className="text-white/50 text-sm mb-6">{vendorName} — shipment status</p>
+            <h1 className="text-2xl font-heading font-bold text-foreground mb-1">Order {orderCode}</h1>
+            <p className="text-muted-foreground text-sm mb-6">{vendorName} — shipment status</p>
 
-            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-lg px-4 py-3 mb-6">
-              <Truck size={16} className="text-accent-cyan" />
-              <span className="text-white text-sm">Current status: <b>{STATUS_LABELS[contractStatus] || contractStatus}</b></span>
+            <div className="flex items-center gap-2 bg-muted/60 border border-border rounded-lg px-4 py-3 mb-6">
+              <Truck size={16} className="text-primary" />
+              <span className="text-foreground text-sm">Current status: <b>{STATUS_LABELS[contractStatus] || contractStatus}</b></span>
             </div>
 
             {shipment?.carrier && (
-              <div className="text-sm text-white/60 mb-6">
+              <div className="text-sm text-muted-foreground mb-6">
                 Carrier: {shipment.carrier} · Tracking: {shipment.tracking_no || "—"} · ETA: {shipment.eta || "—"}
               </div>
             )}
@@ -153,7 +153,7 @@ const VendorShipmentUpdate = () => {
             )}
 
             {isDone && (
-              <p className="text-white/60 text-sm">
+              <p className="text-muted-foreground text-sm">
                 No further shipment updates are needed — this order is at <b>{STATUS_LABELS[contractStatus] || contractStatus}</b>.
                 Arrival and approval are confirmed by the orderer, not here.
               </p>
@@ -161,7 +161,7 @@ const VendorShipmentUpdate = () => {
 
             {canDispatch && (
               <div className="space-y-4">
-                <h2 className="text-white font-semibold text-sm uppercase tracking-wide">Mark as Dispatched</h2>
+                <h2 className="text-foreground font-semibold text-sm uppercase tracking-wide">Mark as Dispatched</h2>
                 <div>
                   <label className={labelCls}>Carrier</label>
                   <input
@@ -190,7 +190,7 @@ const VendorShipmentUpdate = () => {
                 <button
                   onClick={handleDispatch}
                   disabled={submitting}
-                  className="w-full py-3 rounded-lg font-semibold text-white bg-primary disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-lg font-semibold text-primary-foreground bg-primary disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {submitting && <Loader2 size={16} className="animate-spin" />}
                   Confirm Dispatched
@@ -200,17 +200,17 @@ const VendorShipmentUpdate = () => {
 
             {canCheckpoint && (
               <div className="space-y-4 mt-2">
-                <h2 className="text-white font-semibold text-sm uppercase tracking-wide">Post an Update</h2>
+                <h2 className="text-foreground font-semibold text-sm uppercase tracking-wide">Post an Update</h2>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setCheckpointStatus("InTransit")}
-                    className={`flex-1 py-2 rounded-lg text-sm ${checkpointStatus === "InTransit" ? "bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/50" : "bg-white/5 text-white/60 border border-white/15"}`}
+                    className={`flex-1 py-2 rounded-lg text-sm ${checkpointStatus === "InTransit" ? "bg-accent/20 text-primary border border-accent/50" : "bg-muted/60 text-muted-foreground border border-border"}`}
                   >
                     In Transit
                   </button>
                   <button
                     onClick={() => setCheckpointStatus("OutForDelivery")}
-                    className={`flex-1 py-2 rounded-lg text-sm ${checkpointStatus === "OutForDelivery" ? "bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/50" : "bg-white/5 text-white/60 border border-white/15"}`}
+                    className={`flex-1 py-2 rounded-lg text-sm ${checkpointStatus === "OutForDelivery" ? "bg-accent/20 text-primary border border-accent/50" : "bg-muted/60 text-muted-foreground border border-border"}`}
                   >
                     Out for Delivery
                   </button>
@@ -226,7 +226,7 @@ const VendorShipmentUpdate = () => {
                 <button
                   onClick={handleCheckpoint}
                   disabled={submitting}
-                  className="w-full py-3 rounded-lg font-semibold text-white bg-primary disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-lg font-semibold text-primary-foreground bg-primary disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {submitting && <Loader2 size={16} className="animate-spin" />}
                   Post Update
