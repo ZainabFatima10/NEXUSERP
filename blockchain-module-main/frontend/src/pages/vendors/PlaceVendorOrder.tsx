@@ -113,7 +113,7 @@ const PlaceVendorOrder = () => {
   }
 
   return (
-    <div className="space-y-6 animate-slide-up max-w-3xl">
+    <div className="space-y-6 animate-slide-up w-full max-w-3xl m-auto">
       <div>
         <h1 className="text-2xl font-heading font-bold">Place Vendor Order</h1>
         <p className="text-muted-foreground text-sm mt-1">

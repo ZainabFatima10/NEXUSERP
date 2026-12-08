@@ -43,6 +43,7 @@ const Signup = () => {
   return (
     <AuthLayout
       animation="signup-customer"
+      formSide="right"
       animationIcon={Headphones}
       brand={
         <Link to="/" className="flex items-center justify-center gap-2 mb-5">

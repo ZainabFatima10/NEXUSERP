@@ -3,7 +3,7 @@ import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Package, CloudLightning, MessageSquare,
-  Bell, ChevronLeft, ChevronRight, ChevronDown, LogOut, TrendingUp, ShoppingCart, BookOpen, Database,
+  Bell, ChevronLeft, ChevronRight, ChevronDown, LogOut, TrendingUp, ShoppingCart, BookOpen,
   UserCheck, Store, Truck, Wallet, ClipboardCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -78,7 +78,6 @@ export const ADMIN_NAV_SECTIONS: NavSection[] = [
     items: [
       { to: "/admin/complaints", label: "User Complaints", icon: MessageSquare },
       { to: "/admin/categories", label: "Complaint Categories", icon: BookOpen },
-      { to: "/admin/knowledge-base", label: "Knowledge Base", icon: Database },
     ],
   },
   {

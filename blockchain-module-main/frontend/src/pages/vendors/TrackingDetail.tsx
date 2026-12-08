@@ -65,7 +65,6 @@ const ProgressBar = ({ order }: { order: TrackingDetailType["order"] }) => {
   const idx = currentStepIndex(order);
   if (idx < 0) return <EndStateBanner order={order} />;
 
-  const pct = PROGRESS_STEPS.length > 1 ? (idx / (PROGRESS_STEPS.length - 1)) * 100 : 0;
   const currentLabel = PROGRESS_STEPS[idx]?.label ?? "";
 
   return (
@@ -75,20 +74,27 @@ const ProgressBar = ({ order }: { order: TrackingDetailType["order"] }) => {
         <span className="text-xs text-muted-foreground">Step {idx + 1} of {PROGRESS_STEPS.length}</span>
       </div>
 
-      <div className="relative">
-        {/* Track + fill, laid out under the step dots so the line never
-            crosses through them and stays perfectly centered. */}
-        <div className="absolute top-4 left-0 right-0 h-1 rounded-full bg-muted/50" />
-        <div
-          className="absolute top-4 left-0 h-1 rounded-full bg-gradient-to-r from-success to-primary transition-all duration-500"
-          style={{ width: `${pct}%` }}
-        />
-
-        <div className="relative flex items-start justify-between gap-1 overflow-x-auto scroll-thin pb-1">
+      {/* One equal-width column per step. Each column draws its own
+          connector from its circle's centre to the next circle's centre, so
+          every connector is the same length and always meets the circles,
+          whatever the label length. Labels wrap inside their column. */}
+      <div className="overflow-x-auto scroll-thin pb-1">
+        <ol
+          className="grid min-w-[640px]"
+          style={{ gridTemplateColumns: `repeat(${PROGRESS_STEPS.length}, minmax(0, 1fr))` }}
+        >
           {PROGRESS_STEPS.map((s, i) => (
-            <div key={s.key} className="flex flex-col items-center gap-2 flex-1 min-w-[64px]">
+            <li key={s.key} className="relative flex flex-col items-center gap-2 px-1.5 min-w-0">
+              {i < PROGRESS_STEPS.length - 1 && (
+                <span
+                  aria-hidden
+                  className={`absolute top-4 left-1/2 w-full h-1 -translate-y-1/2 transition-colors duration-500 ${
+                    i < idx - 1 ? "bg-success" : i === idx - 1 ? "bg-gradient-to-r from-success to-primary" : "bg-muted"
+                  }`}
+                />
+              )}
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ring-4 ring-background transition-colors ${
+                className={`relative w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ring-4 ring-card transition-colors ${
                   i < idx
                     ? "bg-success text-success-foreground"
                     : i === idx
@@ -99,15 +105,15 @@ const ProgressBar = ({ order }: { order: TrackingDetailType["order"] }) => {
                 {i < idx ? <CheckCircle2 size={15} /> : i + 1}
               </div>
               <span
-                className={`text-[10px] text-center leading-tight ${
+                className={`w-full text-[10px] text-center leading-tight break-words ${
                   i === idx ? "text-foreground font-semibold" : i < idx ? "text-muted-foreground" : "text-muted-foreground/70"
                 }`}
               >
                 {s.label}
               </span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
 
       {order.delayed && (

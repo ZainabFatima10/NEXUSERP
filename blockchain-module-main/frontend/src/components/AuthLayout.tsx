@@ -1,19 +1,23 @@
 // src/components/AuthLayout.tsx
 //
 // Shared shell for the auth screens (Login, Signup): a large rounded panel on
-// a blue gradient, an animation on the left and a floating gradient card with
-// the form on the right. On mobile the animation is hidden and the card is
-// full width. Long forms scroll with the page.
+// a blue gradient, split into two equal halves of the screen. The form block
+// is centred (both axes) in one half and the animation in the other —
+// `formSide` picks which. On mobile the animation is hidden and the form
+// takes the full width. Long forms grow the page and scroll with it.
 import { ReactNode } from "react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import Lottie, { LottieName } from "@/components/Lottie";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** Which animation to show: staff/admin sign-in vs customer sign-up. */
   animation: LottieName;
   animationIcon: LucideIcon;
+  /** Which half of the screen holds the form on desktop. */
+  formSide: "left" | "right";
   /** Brand link rendered above the card. */
   brand: ReactNode;
   /** Optional content rendered under the card (e.g. a back link). */
@@ -21,38 +25,40 @@ interface Props {
   children: ReactNode;
 }
 
-const AuthLayout = ({ animation, animationIcon, brand, footer, children }: Props) => (
-  <div className="auth-bg min-h-screen relative overflow-x-hidden flex items-center justify-center px-3 py-6 sm:px-6 sm:py-10">
-    {/* Decorative corner tiles, echoing the reference */}
-    <div className="absolute top-6 right-6 hidden sm:grid grid-cols-6 gap-1.5 pointer-events-none" aria-hidden>
-      {Array.from({ length: 12 }).map((_, i) => (
-        <span key={i} className="w-2.5 h-2.5 rounded-[3px] bg-primary-foreground/25" />
-      ))}
-    </div>
-    <div className="absolute bottom-8 left-8 hidden sm:block w-28 h-28 rounded-2xl border border-primary-foreground/25 pointer-events-none" aria-hidden />
-    <div className="absolute bottom-16 left-16 hidden sm:block w-28 h-28 rounded-2xl border border-primary-foreground/15 pointer-events-none" aria-hidden />
-
+const AuthLayout = ({ animation, animationIcon, formSide, brand, footer, children }: Props) => (
+  <div className="auth-bg min-h-screen relative overflow-x-hidden">
+    {/* Rounded panel behind both halves; it grows with the content */}
     <motion.div
-      initial={{ opacity: 0, y: 16, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="relative w-full max-w-5xl rounded-[28px] sm:rounded-[36px] bg-background/95 border border-border shadow-pop"
+      className="absolute inset-3 sm:inset-5 lg:inset-8 rounded-[28px] sm:rounded-[36px] bg-background/95 border border-border shadow-pop"
+      aria-hidden
+    />
+
+    {/* Theme toggle sits in the panel corner on the animation's side */}
+    <div
+      className={cn(
+        "absolute z-10 top-7 right-7 sm:top-9 sm:right-9 lg:top-12",
+        formSide === "right" ? "lg:right-auto lg:left-12" : "lg:right-12"
+      )}
     >
-      <div className="absolute top-4 right-4 sm:top-5 sm:right-6 lg:right-auto lg:left-6 z-10">
-        <ThemeToggle />
-      </div>
+      <ThemeToggle />
+    </div>
 
-      <div className="grid lg:grid-cols-[1.1fr_minmax(0,400px)] items-center gap-6 lg:gap-4 p-4 pt-16 sm:p-8 sm:pt-16 lg:p-10">
-        {/* Animation — desktop only */}
-        <div className="hidden lg:flex items-center justify-center min-h-[460px]">
-          <Lottie name={animation} icon={animationIcon} className="w-full max-w-[420px]" />
-        </div>
-
-        <div className="w-full max-w-md mx-auto lg:max-w-none lg:-mr-16 xl:-mr-20">
+    {/* Two equal halves of the screen */}
+    <div className="relative min-h-screen grid lg:grid-cols-2">
+      <div
+        className={cn(
+          "flex items-center justify-center px-7 py-20 sm:px-12 lg:px-16",
+          formSide === "right" && "lg:order-2"
+        )}
+      >
+        <div className="w-full max-w-[400px]">
           {brand}
           <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
             className="auth-card p-6 sm:p-8"
           >
@@ -61,7 +67,12 @@ const AuthLayout = ({ animation, animationIcon, brand, footer, children }: Props
           {footer}
         </div>
       </div>
-    </motion.div>
+
+      {/* Animation — desktop only */}
+      <div className="hidden lg:flex items-center justify-center px-12 py-20">
+        <Lottie name={animation} icon={animationIcon} className="w-full max-w-[420px]" />
+      </div>
+    </div>
   </div>
 );
 

@@ -306,7 +306,7 @@ const Ledger = ({ onChanged }: { onChanged: () => void }) => {
             </button>
           ))}
         </div>
-        <div className="relative ml-auto w-full sm:w-64">
+        <div className="relative flex-1 min-w-[220px]">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search} onChange={(e) => setSearch(e.target.value)}

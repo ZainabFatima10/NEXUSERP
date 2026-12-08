@@ -10,6 +10,12 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  /* Letters and prose punctuation only. The DEMO file draws a foundry
+     watermark instead of 243 characters (%, °, €, every accented letter…),
+     so digits, symbols and number punctuation are left out of this range
+     and render in the body font (Manrope) — a value like "-2%" is then one
+     family, one weight, one baseline. */
+  unicode-range: U+0020-0022, U+0026-0029, U+003B, U+003F-005A, U+0061-007A, U+2013-2014, U+2018-201D;
 }
 
 @layer base {
@@ -51,6 +57,10 @@
     --destructive-foreground: 0 0% 100%;
 
     /* Derived helpers */
+    /* One radius for every button in the app (pill). Icon-only buttons end
+       up circular with the same value. */
+    --radius-button: 999px;
+
     --shadow: 219 61% 15%;
     --shadow-strength: 1;
     --gradient-from: 214 76% 48%;
@@ -208,11 +218,26 @@
   transform: translateY(-2px);
 }
 
-/* Pill-shaped primary button */
+/* Every button shares --radius-button. Excluded: the Select trigger (a form
+   field), and row/card-shaped buttons (list rows, clickable cards), which
+   keep their own card radius. `!important` so one token beats the scattered
+   per-button rounded-* utilities. */
+button:not([role="combobox"]):not(.text-left):not(.glass-card),
+.btn-navy,
+.btn-radius {
+  border-radius: var(--radius-button) !important;
+}
+
+/* Headings mix Recoleta letters (one weight) with body-font digits — keep
+   the digits from going bold next to regular-weight letters. */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 500 !important;
+}
+
+/* Primary button */
 .btn-navy {
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  border-radius: 999px;
   box-shadow: 0 8px 20px -10px hsl(var(--primary) / 0.7);
   transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }

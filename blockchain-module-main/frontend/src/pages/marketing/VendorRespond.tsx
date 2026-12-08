@@ -62,7 +62,7 @@ const VendorRespond = () => {
             <PackageCheck className="mx-auto mb-4 text-primary" size={36} />
             <h1 className="text-xl font-heading font-bold text-foreground mb-2">Response Recorded</h1>
             <p className="text-muted-foreground">{result}</p>
-            <Link to="/" className="inline-block mt-6 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90">
+            <Link to="/" className="inline-block mt-6 px-5 py-2.5 btn-radius bg-primary text-primary-foreground text-sm font-medium hover:opacity-90">
               Back to Home
             </Link>
           </div>

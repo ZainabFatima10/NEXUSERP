@@ -24,7 +24,6 @@ import Complaints from "@/pages/Complaints";
 import Notifications from "@/pages/Notifications";
 import NotificationPreferences from "@/pages/NotificationPreferences";
 import CategoryReference from "@/pages/CategoryReference";
-import RagAdmin from "@/pages/RagAdmin";
 import NotFound from "@/pages/NotFound";
 import VendorApplications from "@/pages/vendors/VendorApplications";
 import VendorCatalogue from "@/pages/vendors/VendorCatalogue";
@@ -74,7 +73,6 @@ function App() {
                 <Route path="outage-prediction" element={<OutagePrediction />} />
                 <Route path="complaints" element={<Complaints />} />
                 <Route path="categories" element={<CategoryReference />} />
-                <Route path="knowledge-base" element={<RagAdmin />} />
                 <Route path="notifications" element={<Notifications />} />
                 <Route path="notifications/preferences" element={<NotificationPreferences />} />
               </Route>

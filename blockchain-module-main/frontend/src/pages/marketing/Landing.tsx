@@ -389,7 +389,7 @@ const Landing = () => {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-8">
             <Link
               to="/signup"
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 hover:scale-[1.03] active:scale-[0.98] transition-all"
+              className="inline-flex items-center gap-2 px-7 py-3 btn-radius bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 hover:scale-[1.03] active:scale-[0.98] transition-all"
             >
               Customer Portal <ArrowRight size={15} />
             </Link>

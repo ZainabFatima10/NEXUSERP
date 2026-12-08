@@ -163,7 +163,7 @@ const Notifications = () => {
       </div>
 
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex gap-1 flex-wrap bg-muted/30 p-1 w-fit" style={{ borderRadius: 20 }}>
+        <div className="flex gap-1 flex-wrap bg-muted/30 p-1 w-fit rounded-[20px]">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -171,7 +171,6 @@ const Notifications = () => {
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-all ${
                 tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
-              style={{ borderRadius: 20 }}
             >
               {t.label}
               {!!t.count && (
@@ -183,7 +182,7 @@ const Notifications = () => {
           ))}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-1 min-w-[260px]">
           <Select
             value={severity}
             onChange={(e) => setSeverity(e.target.value)}
@@ -195,12 +194,12 @@ const Notifications = () => {
             <option value="warning">Warning</option>
             <option value="critical">Critical</option>
           </Select>
-          <div className="relative">
+          <div className="relative flex-1">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Search..."
-              className="pl-8 pr-3 py-2 text-xs rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-40"
+              className="pl-8 pr-3 py-2 text-xs rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
             />
           </div>
         </div>

@@ -234,12 +234,11 @@ const Procurement = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap" style={{ borderRadius: 20 }}>
+      <div className="flex gap-1 bg-muted/30 p-1 w-fit flex-wrap rounded-[20px]">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            style={{ borderRadius: 20 }}
             className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-all ${
               tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
             }`}

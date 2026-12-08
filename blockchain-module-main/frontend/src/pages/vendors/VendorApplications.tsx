@@ -169,13 +169,13 @@ const VendorApplications = () => {
             </button>
           ))}
         </div>
-        <div className="relative">
+        <div className="relative flex-1 min-w-[220px]">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search company, reference, email..."
-            className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-64"
+            className="pl-9 pr-3 py-2 text-sm rounded-xl border border-input bg-card hover:border-primary/50 transition-colors w-full"
           />
         </div>
       </div>

@@ -5,7 +5,7 @@
 // "All orders" — everyone else would only ever see their own (enforced
 // server-side too, not just hidden in the UI).
 import { PageLoader, EmptyArt } from "@/components/States";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Fragment } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   Search, Clock, TruckIcon, AlertTriangle, CheckCircle2, XCircle,
@@ -130,18 +130,23 @@ const TrackingList = () => {
               <button
                 key={c.key}
                 onClick={() => setFilter(active ? null : c.key)}
-                className={`glass-card p-4 text-left transition-all ${active ? "ring-2 ring-primary/50" : "glow-cyan-hover"}`}
+                className={`glass-card p-4 text-left min-w-0 transition-all ${active ? "ring-2 ring-primary/50" : "glow-cyan-hover"}`}
               >
                 <Icon size={16} className={c.color} />
                 <p className="text-2xl font-heading font-bold mt-1">{summary[c.key]}</p>
-                <p className="text-xs text-muted-foreground">{c.label}</p>
+                <p className="text-xs text-muted-foreground leading-snug">
+                  {/* Allow a line break after each "/" so long labels wrap inside the card */}
+                  {c.label.split("/").map((part, i, arr) => (
+                    <Fragment key={part}>{part}{i < arr.length - 1 && <>/<wbr /></>}</Fragment>
+                  ))}
+                </p>
               </button>
             );
           })}
         </div>
       )}
 
-      <div className="relative max-w-sm">
+      <div className="relative w-full">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           value={search} onChange={(e) => setSearch(e.target.value)}

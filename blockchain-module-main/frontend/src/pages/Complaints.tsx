@@ -97,7 +97,7 @@ const Complaints = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-muted/30 p-1 w-fit" style={{ borderRadius: 20 }}>
+      <div className="flex gap-1 bg-muted/30 p-1 w-fit mx-auto rounded-full">
         {[
           { key: "open" as const, label: `Open (${open.length})` },
           { key: "resolved" as const, label: `Resolved (${resolved.length})` },
@@ -105,7 +105,6 @@ const Complaints = () => {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            style={{ borderRadius: 20 }}
             className={`px-4 py-2 text-sm font-medium transition-all ${
               tab === t.key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
             }`}

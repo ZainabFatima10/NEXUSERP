@@ -34,6 +34,7 @@ const Login = () => {
   return (
     <AuthLayout
       animation="login-security"
+      formSide="left"
       animationIcon={ShieldCheck}
       brand={
         <Link to="/" className="flex items-center justify-center gap-2 mb-5">

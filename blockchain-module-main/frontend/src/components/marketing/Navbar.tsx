@@ -120,7 +120,7 @@ const Navbar = () => {
               <Link to="/login" className="flex-1 text-center text-sm text-foreground border border-border rounded-lg py-2">
                 Login
               </Link>
-              <Link to="/signup" className="flex-1 text-center text-sm bg-primary text-primary-foreground rounded-lg py-2">
+              <Link to="/signup" className="flex-1 text-center text-sm bg-primary text-primary-foreground btn-radius py-2">
                 Customer Portal
               </Link>
             </div>
