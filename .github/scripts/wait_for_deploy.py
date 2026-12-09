@@ -13,6 +13,7 @@ Usage: python wait_for_deploy.py https://nexus-erp-api.onrender.com <sha>
 Standard library only.
 """
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -20,7 +21,10 @@ import urllib.request
 
 base = sys.argv[1].rstrip("/")
 want = sys.argv[2]
-timeout_s = 20 * 60
+# Render's free plan has taken ~40-45 minutes per Docker deploy here (no
+# build cache, wheels compiled from scratch), so 20 minutes reported working
+# deploys as failures. Override with DEPLOY_WAIT_MINUTES.
+timeout_s = int(os.environ.get("DEPLOY_WAIT_MINUTES", "50")) * 60
 interval_s = 20
 
 deadline = time.monotonic() + timeout_s

@@ -12,7 +12,7 @@ The daily run only happens from the default branch (`main`): GitHub ignores sche
 | `contracts` | Yes | `npx hardhat test` (ShipmentEscrow) |
 | `backend` | Yes | Compile check of every `.py` file, boots the API against a fresh Postgres (all migrations), `pytest tests`, then `.github/scripts/smoke_test.py` |
 | `audit` | No | `npm audit` of the frontend's production dependencies, high severity and above |
-| `deploy` | Yes | Only on `main` (push or manual run), after the three critical jobs pass: triggers the Render deploy hooks, then waits until the live `/health` reports the new commit. Setup is in `DEPLOYMENT.md` |
+| `deploy` | Yes | Only on `main` (push or manual run), after the three critical jobs pass: triggers the Render deploy hooks, then waits (up to 50 minutes, Render's free builds are slow) until the live `/health` reports the new commit. Setup is in `DEPLOYMENT.md` |
 
 The smoke test logs in as the three seeded accounts, checks that a wrong password and a missing token are
 rejected, reads five protected endpoints as admin, and checks one role restriction. It is read-only apart

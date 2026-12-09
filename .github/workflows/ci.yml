@@ -167,6 +167,8 @@ jobs:
   deploy:
     name: Deploy to Render
     runs-on: ubuntu-latest
+    # Covers the 50-minute wait below plus the hook calls.
+    timeout-minutes: 60
     needs: [frontend, contracts, backend, docker]
     if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'schedule' }}
     environment:
