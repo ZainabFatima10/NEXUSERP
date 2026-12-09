@@ -8,6 +8,10 @@ uvicorn[standard]==0.29.0
 # Database
 sqlalchemy==2.0.30
 pg8000==1.31.1
+# pg8000's SCRAM auth library. Pinned: scramp 1.5.0 removed
+# make_channel_binding, which pg8000 1.31.1 calls on every SSL connection
+# (Neon), crashing the DB connection. 1.4.17 is the tested version.
+scramp==1.4.17
 
 # Auth
 passlib[bcrypt]==1.7.4
