@@ -25,7 +25,7 @@
 |---|---|---|
 | Outage Prediction | XGBoost Classifier | **91.3%** |
 | Inventory Demand Forecasting | XGBoost Regressor | **94.9%** (R²) |
-| Outage Model ROC-AUC | — | **0.8865** |
+| Outage Model ROC-AUC | — | **0.9202** |
 | Demand Model MAE | — | **15 KWh** |
 
 > FYP target accuracy: 85% — both models exceed this threshold ✅
