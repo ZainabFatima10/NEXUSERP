@@ -13,7 +13,7 @@ import Navbar from "@/components/marketing/Navbar";
 import Footer from "@/components/marketing/Footer";
 import {
   getVendorCategories, getVendorTemplateUrl, parseVendorCatalogueFile, applyVendor,
-  getVendorBanks, getVendorWalletProviders,
+  getVendorBanks, getVendorWalletProviders, checkVendorApplicationStep,
   VendorApplicationPayload, VendorApplicationItemInput, VendorDocumentUpload, VendorPayoutAccountInput, VendorBank,
   ParsedCatalogueRow, ParsedCatalogueInvalidRow,
 } from "@/services/api";
@@ -35,6 +35,59 @@ const DOC_TYPES: { value: string; label: string }[] = [
 ];
 const STEP_ICONS = [Building2, MapPin, Wallet, FileText, Package, Landmark, ClipboardCheck];
 const STEPS = ["Company", "Contact & Location", "Commercial Terms", "Documents", "Catalogue", "Payout Details", "Review"];
+const REQUIRED_DOCS = ["ntn_certificate", "registration_certificate"];
+const MAX_DOC_BYTES = 5 * 1024 * 1024;
+const DOC_TYPES_LABEL = "PDF, JPG, PNG, GIF, WEBP, DOC, DOCX, XLS, XLSX, CSV or TXT";
+
+// File signatures, mirroring vendors.py's ALLOWED_DOC_MAGIC, so a renamed or
+// broken file is caught on the Documents step instead of at Submit.
+const ZIP = [[0x50, 0x4b, 0x03, 0x04]];
+const OLE = [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]];
+const DOC_SIGNATURES: Record<string, number[][] | null> = {
+  pdf: [[0x25, 0x50, 0x44, 0x46]],
+  jpg: [[0xff, 0xd8, 0xff]], jpeg: [[0xff, 0xd8, 0xff]],
+  png: [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
+  gif: [[0x47, 0x49, 0x46, 0x38, 0x37, 0x61], [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]],
+  webp: [[0x52, 0x49, 0x46, 0x46]],
+  docx: ZIP, xlsx: ZIP, doc: OLE, xls: OLE,
+  txt: null, csv: null, // plain text: no signature, must be UTF-8 without NUL bytes
+};
+
+async function checkDocFile(file: File): Promise<string | null> {
+  const ext = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
+  if (!(ext in DOC_SIGNATURES)) return `${file.name}: unsupported file type. Use ${DOC_TYPES_LABEL}.`;
+  if (file.size === 0) return `${file.name}: the file is empty`;
+  if (file.size > MAX_DOC_BYTES) return `${file.name}: exceeds the 5 MB limit`;
+  const mismatch = `${file.name}: the file's content doesn't match its .${ext} extension`;
+  const signatures = DOC_SIGNATURES[ext];
+  if (signatures === null) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.includes(0)) return mismatch;
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      return `${file.name}: text files must be saved as UTF-8`;
+    }
+    return null;
+  }
+  const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  if (!signatures.some((sig) => sig.every((b, i) => head[i] === b))) return mismatch;
+  if (ext === "webp" && String.fromCharCode(...head.slice(8, 12)) !== "WEBP") return mismatch;
+  return null;
+}
+
+// Which step a server-side rejection at Submit belongs to (a fallback: every
+// check also runs when Next is clicked on its own step).
+function stepForServerError(message: string): number | null {
+  const m = message.toLowerCase();
+  if (/iban|wallet|payout|account_title|account title|bank/.test(m)) return 5;
+  if (m.includes("ntn") || m.includes("business_type") || m.includes("year_established")) return 0;
+  if (/\.(pdf|jpe?g|png|gif|webp|docx?|xlsx?|csv|txt)\b|file type|5 mb|file is empty|extension/.test(m)) return 3;
+  if (m.includes("mobile") || m.includes("email") || m.includes("address")) return 1;
+  if (m.includes("lead_time") || m.includes("min_order")) return 2;
+  if (m.includes("item") || m.includes("price") || m.includes("catalogue")) return 4;
+  return null;
+}
 
 const inputCls =
   "w-full h-11 px-4 rounded-xl bg-background border border-input text-foreground placeholder:text-muted-foreground/70 text-sm transition-[border-color,box-shadow] hover:border-primary/50 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15";
@@ -71,6 +124,7 @@ const BecomeVendor = () => {
   const [errors, setErrors] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | null | undefined>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [checking, setChecking] = useState(false); // validating a step after Next
   const [result, setResult] = useState<{ reference_code: string } | null>(null);
 
   const [parsing, setParsing] = useState(false);
@@ -131,9 +185,30 @@ const BecomeVendor = () => {
   const vItemMoq = (idx: number) =>
     items[idx].moq === undefined ? null : validate(String(items[idx].moq), isNonNegative());
   const vItemLeadTime = (idx: number) =>
-    items[idx].lead_time_days === undefined ? null : validate(String(items[idx].lead_time_days), isNonNegative());
+    items[idx].lead_time_days === undefined ? null : validate(String(items[idx].lead_time_days), isInteger(), isNonNegative());
 
-  const vPayoutTitle = () => validate(payoutAccountTitle, required("Account title is required"), minLength(3), maxLength(100));
+  const vBusinessType = () => (form.business_type ? null : "Business type is required");
+  const vWebsite = () => {
+    const w = (form.website || "").trim();
+    return !w || /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(w) ? null : "Enter a valid website, e.g. https://example.com";
+  };
+  const vAltPhone = () => {
+    const raw = (form.alternate_phone || "").trim();
+    if (!raw) return null;
+    return /^\+?[0-9]{10,13}$/.test(raw.replace(/[\s-]/g, "")) ? null : "Enter a valid phone number, e.g. 0515551234";
+  };
+  const vProvince = () => (form.province ? null : "Province is required");
+  const vPostalCode = () => {
+    const pc = (form.postal_code || "").trim();
+    return !pc || /^[0-9]{5}$/.test(pc) ? null : "Postal code must be 5 digits";
+  };
+  // Same rule as vendor_payment_accounts.validate_payout_account on the server.
+  const vPayoutTitle = () => {
+    const base = validate(payoutAccountTitle, required("Account title is required"), minLength(3), maxLength(100));
+    if (base) return base;
+    return /^[A-Za-z .'-]+$/.test(payoutAccountTitle.trim().replace(/\s+/g, " "))
+      ? null : "Use letters, spaces and . ' - only (no numbers or symbols like & or brackets)";
+  };
   const vPayoutBank = () =>
     payoutMethod === "bank_account" ? validate(payoutBankName, required("Bank is required")) : null;
   const vPayoutIban = () =>
@@ -153,44 +228,115 @@ const BecomeVendor = () => {
     return clean.match(/.{1,4}/g)?.join(" ") ?? clean;
   };
 
+  const buildPayoutAccount = (): VendorPayoutAccountInput =>
+    payoutMethod === "bank_account"
+      ? {
+          payout_method: "bank_account",
+          account_title: payoutAccountTitle.trim(),
+          bank_name: payoutBankName,
+          branch_code: payoutBranchCode.trim() || undefined,
+          iban: payoutIban.replace(/\s/g, ""),
+          account_number: payoutAccountNumber.replace(/\D/g, "") || undefined,
+        }
+      : {
+          payout_method: "mobile_wallet",
+          account_title: payoutAccountTitle.trim(),
+          wallet_provider: payoutWalletProvider,
+          wallet_number: payoutWalletNumber,
+        };
+
   // ── Step validation ──────────────────────────────────────────────
-  const validateStep = (s: number): string[] => {
+  // Every check the server makes for a step runs when Next is clicked on
+  // that step, so nothing is first reported at Submit. Fields are marked
+  // red and the messages are listed at the top.
+  const validateStep = async (s: number): Promise<string[]> => {
     const e: string[] = [];
+    const fe: Record<string, string | null> = {};
+    const check = (key: string, err: string | null, prefix = "") => {
+      fe[key] = err;
+      if (err) e.push(prefix + err);
+    };
     if (s === 0) {
-      if (!form.legal_company_name.trim()) e.push("Legal company name is required");
-      if (!form.business_type) e.push("Business type is required");
-      if (!form.ntn.trim()) e.push("NTN is required");
+      check("legal_company_name", vLegalName());
+      check("business_type", vBusinessType());
+      check("ntn", vNtn());
+      check("year_established", vYearEstablished());
+      check("website", vWebsite());
     }
     if (s === 1) {
-      if (!form.contact_name.trim()) e.push("Contact name is required");
-      if (!/^\S+@\S+\.\S+$/.test(form.order_email)) e.push("A valid order email is required");
-      if (!/^(\+92|0)[0-9]{10}$/.test(form.mobile.replace(/[\s-]/g, ""))) {
-        e.push("A valid Pakistani mobile number is required (e.g. 03XXXXXXXXX)");
-      }
-      if (!form.address.trim()) e.push("Address is required");
-      if (!form.city.trim()) e.push("City is required");
-      if (!form.province) e.push("Province is required");
+      check("contact_name", vContactName());
+      check("order_email", vOrderEmail());
+      check("mobile", vMobile());
+      check("alternate_phone", vAltPhone());
+      check("address", vAddress());
+      check("city", vCity());
+      check("province", vProvince());
+      check("postal_code", vPostalCode());
     }
-    if (s === 4 && items.length === 0) {
-      e.push("Add at least one catalogue item (manually or via upload) before continuing");
+    if (s === 2) {
+      check("lead_time_days", vLeadTime());
+      check("min_order_value", vMinOrderValue());
+    }
+    if (s === 3) {
+      for (const dt of DOC_TYPES) {
+        const doc = documents.find((d) => d.doc_type === dt.value);
+        if (!doc) check(`doc_${dt.value}`, REQUIRED_DOCS.includes(dt.value) ? `${dt.label} is required` : null);
+        else check(`doc_${dt.value}`, await checkDocFile(doc.file));
+      }
+    }
+    if (s === 4) {
+      if (items.length === 0) e.push("Add at least one catalogue item (manually or via upload) before continuing");
+      items.forEach((_, idx) => {
+        const prefix = `Item ${idx + 1}: `;
+        check(`item_${idx}_name`, vItemName(idx), prefix);
+        check(`item_${idx}_unit`, vItemUnit(idx), prefix);
+        check(`item_${idx}_price`, vItemPrice(idx), prefix);
+        check(`item_${idx}_moq`, vItemMoq(idx), prefix);
+        check(`item_${idx}_lead`, vItemLeadTime(idx), prefix);
+      });
     }
     if (s === 5) {
-      if (vPayoutTitle()) e.push("A valid payout account title is required");
+      check("payoutTitle", vPayoutTitle());
       if (payoutMethod === "bank_account") {
-        if (vPayoutBank()) e.push("A bank is required");
-        if (vPayoutIban()) e.push("A valid IBAN is required");
-        if (vPayoutAccountNumber()) e.push("Account number must be 8-20 digits");
+        check("payoutBank", vPayoutBank());
+        check("payoutIban", vPayoutIban());
+        check("payoutAccountNumber", vPayoutAccountNumber());
       } else {
-        if (vPayoutWalletProvider()) e.push("A wallet provider is required");
-        if (vPayoutWalletNumber()) e.push("A valid wallet number is required");
+        check("payoutWalletProvider", vPayoutWalletProvider());
+        check("payoutWalletNumber", vPayoutWalletNumber());
       }
     }
+    // Checks that need the database (an NTN, IBAN or wallet number already
+    // registered) — only once the step's own fields are valid. If the check
+    // itself can't run (network, rate limit) the step isn't blocked: the
+    // server checks again at Submit.
+    if (e.length === 0 && (s === 0 || s === 5)) {
+      try {
+        const res = await checkVendorApplicationStep(
+          s === 0 ? { ntn: form.ntn.trim() } : { payout_account: buildPayoutAccount() },
+        );
+        if (res.errors.ntn) check("ntn", res.errors.ntn);
+        if (res.errors.payout_account) {
+          const msg = res.errors.payout_account.join("; ");
+          check(payoutMethod === "bank_account" ? "payoutIban" : "payoutWalletNumber", msg);
+        }
+      } catch {
+        /* checked again at Submit */
+      }
+    }
+    setFieldErrors((f) => ({ ...f, ...fe }));
     return e;
   };
 
-  const goNext = () => {
-    const e = validateStep(step);
-    if (e.length) { setErrors(e); return; }
+  const goNext = async () => {
+    if (checking) return;
+    setChecking(true);
+    const e = await validateStep(step).finally(() => setChecking(false));
+    if (e.length) {
+      setErrors(e);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setErrors([]);
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   };
@@ -246,41 +392,29 @@ const BecomeVendor = () => {
   };
 
   // ── Documents ─────────────────────────────────────────────────────
-  const handleDocUpload = (docType: string) => (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleDocUpload = (docType: string) => async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = "";
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { setErrors([`${file.name} exceeds the 5 MB limit`]); return; }
+    const err = await checkDocFile(file);
+    setFieldError(`doc_${docType}`, err);
+    if (err) return;
     setDocuments((docs) => [...docs.filter((d) => d.doc_type !== docType), { file, doc_type: docType }]);
-    e.target.value = "";
   };
-  const removeDoc = (docType: string) => setDocuments((docs) => docs.filter((d) => d.doc_type !== docType));
+  const removeDoc = (docType: string) => {
+    setDocuments((docs) => docs.filter((d) => d.doc_type !== docType));
+    setFieldError(`doc_${docType}`, null);
+  };
 
   // ── Submit ────────────────────────────────────────────────────────
   const handleSubmit = async () => {
-    const e: string[] = [];
-    if (!consent) e.push("You must accept the terms to submit");
-    if (items.length === 0) e.push("Add at least one catalogue item");
-    if (e.length) { setErrors(e); return; }
+    if (!consent) { setErrors(["Tick the confirmation box above to submit"]); return; }
 
     setSubmitting(true);
     setErrors([]);
     try {
-      const payout_account: VendorPayoutAccountInput =
-        payoutMethod === "bank_account"
-          ? {
-              payout_method: "bank_account",
-              account_title: payoutAccountTitle.trim(),
-              bank_name: payoutBankName,
-              branch_code: payoutBranchCode.trim() || undefined,
-              iban: payoutIban.replace(/\s/g, ""),
-              account_number: payoutAccountNumber.replace(/\D/g, "") || undefined,
-            }
-          : {
-              payout_method: "mobile_wallet",
-              account_title: payoutAccountTitle.trim(),
-              wallet_provider: payoutWalletProvider,
-              wallet_number: payoutWalletNumber,
-            };
+      const payout_account = buildPayoutAccount();
       const payload: VendorApplicationPayload = {
         ...form,
         coverage_cities: citiesText.split(",").map((c) => c.trim()).filter(Boolean),
@@ -293,7 +427,13 @@ const BecomeVendor = () => {
       const res = await applyVendor(payload, documents);
       setResult({ reference_code: res.reference_code });
     } catch (err: unknown) {
-      setErrors([err instanceof Error ? err.message : "Submission failed — please try again"]);
+      const message = err instanceof Error ? err.message : "Submission failed — please try again";
+      // Normally caught on its own step already — if not (e.g. someone else
+      // registered the same IBAN meanwhile), take the applicant to that step.
+      const target = stepForServerError(message);
+      if (target !== null) setStep(target);
+      setErrors([target !== null ? `Please fix this on the ${STEPS[target]} step: ${message}` : message]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setSubmitting(false);
     }
@@ -411,11 +551,12 @@ const BecomeVendor = () => {
                 <label className={labelCls}>Business Type *</label>
                 <div className="flex flex-wrap gap-2">
                   {BUSINESS_TYPES.map((t) => (
-                    <button key={t} type="button" className={chipCls(form.business_type === t)} onClick={() => update("business_type", t)}>
+                    <button key={t} type="button" className={chipCls(form.business_type === t)} onClick={() => { update("business_type", t); setFieldError("business_type", null); }}>
                       {t}
                     </button>
                   ))}
                 </div>
+                <FieldError message={fieldErrors.business_type} />
               </div>
               <div className="grid sm:grid-cols-3 gap-4">
                 <div>
@@ -458,7 +599,13 @@ const BecomeVendor = () => {
                 </div>
                 <div>
                   <label className={labelCls}>Website</label>
-                  <input className={inputCls} placeholder="https://" value={form.website} onChange={(e) => update("website", e.target.value)} />
+                  <input
+                    className={`${inputCls} ${fieldErrors.website ? errorInputClass : ""}`}
+                    placeholder="https://" value={form.website}
+                    onChange={(e) => update("website", e.target.value)}
+                    onBlur={() => setFieldError("website", vWebsite())}
+                  />
+                  <FieldError message={fieldErrors.website} />
                 </div>
               </div>
               <div>
@@ -521,7 +668,13 @@ const BecomeVendor = () => {
                 </div>
                 <div>
                   <label className={labelCls}>Alternate Phone</label>
-                  <input className={inputCls} value={form.alternate_phone} onChange={(e) => update("alternate_phone", e.target.value)} />
+                  <input
+                    className={`${inputCls} ${fieldErrors.alternate_phone ? errorInputClass : ""}`}
+                    value={form.alternate_phone}
+                    onChange={(e) => update("alternate_phone", e.target.value)}
+                    onBlur={() => setFieldError("alternate_phone", vAltPhone())}
+                  />
+                  <FieldError message={fieldErrors.alternate_phone} />
                 </div>
               </div>
               <div>
@@ -548,14 +701,26 @@ const BecomeVendor = () => {
                 </div>
                 <div>
                   <label className={labelCls}>Province *</label>
-                  <Select className={inputCls} value={form.province} onChange={(e) => update("province", e.target.value)}>
+                  <Select
+                    className={`${inputCls} ${fieldErrors.province ? errorInputClass : ""}`}
+                    value={form.province}
+                    onChange={(e) => { update("province", e.target.value); setFieldError("province", e.target.value ? null : "Province is required"); }}
+                  >
                     <option value="">Select province</option>
                     {PK_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
                   </Select>
+                  <FieldError message={fieldErrors.province} />
                 </div>
                 <div>
                   <label className={labelCls}>Postal Code</label>
-                  <input className={inputCls} value={form.postal_code} onChange={(e) => update("postal_code", e.target.value)} />
+                  <input
+                    className={`${inputCls} ${fieldErrors.postal_code ? errorInputClass : ""}`}
+                    inputMode="numeric" maxLength={5}
+                    value={form.postal_code}
+                    onChange={(e) => update("postal_code", e.target.value)}
+                    onBlur={() => setFieldError("postal_code", vPostalCode())}
+                  />
+                  <FieldError message={fieldErrors.postal_code} />
                 </div>
               </div>
               <div>
@@ -625,12 +790,14 @@ const BecomeVendor = () => {
               <p className="text-sm text-muted-foreground mb-2">PDF, image (JPG, PNG, GIF, WEBP), Word, Excel, CSV or text — max 5 MB each.</p>
               {DOC_TYPES.map((dt) => {
                 const existing = documents.find((d) => d.doc_type === dt.value);
+                const docError = fieldErrors[`doc_${dt.value}`];
                 return (
-                  <div key={dt.value} className="flex items-center justify-between gap-3 bg-background border border-border rounded-xl px-4 py-3">
+                  <div key={dt.value}>
+                  <div className={`flex items-center justify-between gap-3 bg-background border rounded-xl px-4 py-3 ${docError ? "border-destructive" : "border-border"}`}>
                     <div className="flex items-center gap-3 min-w-0">
                       <FileText size={18} className="text-muted-foreground flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm text-foreground">{dt.label}</p>
+                        <p className="text-sm text-foreground">{dt.label}{REQUIRED_DOCS.includes(dt.value) ? " *" : ""}</p>
                         {existing && <p className="text-xs text-primary truncate">{existing.file.name}</p>}
                       </div>
                     </div>
@@ -645,6 +812,8 @@ const BecomeVendor = () => {
                         <input type="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt" className="hidden" onChange={handleDocUpload(dt.value)} />
                       </label>
                     </div>
+                  </div>
+                  <FieldError message={docError} />
                   </div>
                 );
               })}
@@ -970,10 +1139,10 @@ const BecomeVendor = () => {
             </button>
             {step < STEPS.length - 1 && (
               <button
-                type="button" onClick={goNext}
-                className="inline-flex items-center gap-1 text-sm font-semibold px-7 h-11 btn-navy"
+                type="button" onClick={goNext} disabled={checking}
+                className="inline-flex items-center gap-1 text-sm font-semibold px-7 h-11 btn-navy disabled:opacity-60"
               >
-                Next <ChevronRight size={16} />
+                {checking ? <><Loader2 size={16} className="animate-spin" /> Checking…</> : <>Next <ChevronRight size={16} /></>}
               </button>
             )}
           </div>

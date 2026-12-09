@@ -211,6 +211,23 @@ def validate_payout_account(p: VendorPaymentAccountCreate) -> Tuple[List[str], O
 # Persistence — called from vendors.py, inside its existing transaction
 # ────────────────────────────────────────────────────────────────────────────
 
+def check_payout_account(db: Session, p: VendorPaymentAccountCreate) -> List[str]:
+    """The same validation and duplicate checks as
+    create_payment_account_for_application, without writing anything — lets
+    the registration form flag a problem on the Payout step itself."""
+    errors, _warning = validate_payout_account(p)
+    if errors:
+        return errors
+    if p.payout_method == "bank_account":
+        if db.execute(text("SELECT 1 FROM vendor_payment_accounts WHERE iban_hash = :h"),
+                      {"h": _hash(normalize_iban(p.iban))}).first():
+            return ["This IBAN is already registered with another vendor."]
+    elif db.execute(text("SELECT 1 FROM vendor_payment_accounts WHERE wallet_hash = :h"),
+                    {"h": _hash(normalize_wallet_number(p.wallet_number))}).first():
+        return ["This mobile wallet number is already registered with another vendor."]
+    return []
+
+
 def create_payment_account_for_application(db: Session, application_id: str, p: VendorPaymentAccountCreate) -> str:
     """Validates, checks cross-vendor duplicates, encrypts, and INSERTs.
     Raises HTTPException (422 invalid, 409 duplicate) and writes nothing on

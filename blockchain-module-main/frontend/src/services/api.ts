@@ -952,6 +952,13 @@ export interface VendorDocumentUpload {
   doc_type: string;
 }
 
+/** Checks that need the database (duplicate NTN / IBAN / wallet), run when
+ * the applicant clicks Next on the Company or Payout step. */
+export const checkVendorApplicationStep = (body: { ntn?: string; payout_account?: VendorPayoutAccountInput }) =>
+  apiFetch<{ errors: { ntn?: string; payout_account?: string[] } }>("/api/public/vendors/check", {
+    method: "POST", body: JSON.stringify(body),
+  });
+
 export const applyVendor = async (
   payload: VendorApplicationPayload,
   documents: VendorDocumentUpload[]

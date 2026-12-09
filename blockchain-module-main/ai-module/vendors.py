@@ -99,6 +99,39 @@ def _check_rate_limit(ip: str):
     _rate_limit_log[ip] = hits
 
 
+# Looser limit for the per-step checks the form makes while it's being filled in.
+_CHECK_LIMIT_PER_IP = 60
+_check_log: dict[str, list[float]] = {}
+
+
+def _check_lookup_rate_limit(ip: str):
+    now = time.time()
+    hits = [t for t in _check_log.get(ip, []) if now - t < _RATE_LIMIT_WINDOW_S]
+    if len(hits) >= _CHECK_LIMIT_PER_IP:
+        raise HTTPException(429, "Too many checks from this address — please wait a few minutes and try again.")
+    hits.append(now)
+    _check_log[ip] = hits
+
+
+def _ntn_conflict(db: Session, ntn: str) -> Optional[str]:
+    """Why this NTN can't apply again, or None. Same company (by NTN) with a
+    live application or an active vendor record is blocked."""
+    existing_application = db.execute(
+        text("""
+            SELECT reference_code, status FROM vendor_applications
+            WHERE ntn = :ntn AND status IN ('pending', 'needs_info', 'approved')
+            ORDER BY submitted_at DESC LIMIT 1
+        """),
+        {"ntn": ntn},
+    ).mappings().first()
+    if existing_application:
+        return (f"An application for this NTN already exists ({existing_application['reference_code']}, "
+                f"status: {existing_application['status']}). Contact us if you need to update it.")
+    if db.execute(text("SELECT id FROM vendors WHERE ntn = :ntn AND status = 'active'"), {"ntn": ntn}).first():
+        return "This NTN is already registered as an approved vendor."
+    return None
+
+
 def _validate_document(filename: str, content: bytes) -> Optional[str]:
     if len(content) > MAX_DOC_BYTES:
         return f"{filename}: exceeds the 5 MB limit"
@@ -302,6 +335,29 @@ def verify_vendor_email(token: str, db: Session = Depends(get_db)):
     """
 
 
+class ApplicationStepCheck(BaseModel):
+    ntn: Optional[str] = None
+    payout_account: Optional[VendorPaymentAccountCreate] = None
+
+
+@router.post("/api/public/vendors/check")
+def check_application_step(req: ApplicationStepCheck, request: Request, db: Session = Depends(get_db)):
+    """Checks that need the database (duplicate NTN, IBAN or wallet number),
+    run by the registration form when the applicant clicks Next, so each
+    problem shows on its own step instead of only at Submit."""
+    _check_lookup_rate_limit(request.client.host if request.client else "unknown")
+    errors: dict = {}
+    if req.ntn is not None and req.ntn.strip():
+        conflict = _ntn_conflict(db, req.ntn.strip())
+        if conflict:
+            errors["ntn"] = conflict
+    if req.payout_account is not None:
+        payout_errors = vendor_payment_accounts.check_payout_account(db, req.payout_account)
+        if payout_errors:
+            errors["payout_account"] = payout_errors
+    return {"errors": errors}
+
+
 @router.post("/api/public/vendors/apply")
 async def apply_vendor(
     request: Request,
@@ -327,25 +383,9 @@ async def apply_vendor(
     # approved vendor — block the resubmission rather than letting it create
     # a second, confusingly-named entry (same company name, different
     # reference code) sitting in a different tab.
-    existing_application = db.execute(
-        text("""
-            SELECT reference_code, status FROM vendor_applications
-            WHERE ntn = :ntn AND status IN ('pending', 'needs_info', 'approved')
-            ORDER BY submitted_at DESC LIMIT 1
-        """),
-        {"ntn": app_payload.ntn},
-    ).mappings().first()
-    if existing_application:
-        raise HTTPException(
-            400,
-            f"An application for this NTN already exists ({existing_application['reference_code']}, "
-            f"status: {existing_application['status']}). Contact us if you need to update it.",
-        )
-    existing_vendor = db.execute(
-        text("SELECT id FROM vendors WHERE ntn = :ntn AND status = 'active'"), {"ntn": app_payload.ntn}
-    ).first()
-    if existing_vendor:
-        raise HTTPException(400, "This NTN is already registered as an approved vendor.")
+    conflict = _ntn_conflict(db, app_payload.ntn)
+    if conflict:
+        raise HTTPException(400, conflict)
 
     try:
         doc_types = json.loads(document_types)
