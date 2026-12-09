@@ -14,6 +14,7 @@ import { formatPKR } from "@/lib/currency";
 import { useToast } from "@/hooks/use-toast";
 import FieldError from "@/components/FieldError";
 import { validate, required, errorInputClass, orderQuantityError } from "@/lib/validation";
+import { nonNegative, nonNegativeInputProps } from "@/lib/nonNegative";
 
 interface LocationState {
   prefillVendorId?: string;
@@ -186,8 +187,8 @@ const PlaceVendorOrder = () => {
                   </Select>
                   <div className="w-24">
                     <input
-                      type="number" min={0} step="any" value={row.quantity}
-                      onChange={(e) => updateRow(idx, { quantity: e.target.value })}
+                      type="number" {...nonNegativeInputProps} value={row.quantity}
+                      onChange={(e) => updateRow(idx, { quantity: nonNegative(e.target.value) })}
                       aria-invalid={!!qtyError}
                       className={`w-24 px-3 py-2 text-sm rounded-xl bg-card border hover:border-primary/50 transition-colors ${qtyError ? errorInputClass : "border-input"}`}
                     />

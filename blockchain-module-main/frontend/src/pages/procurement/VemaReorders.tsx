@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatPKR } from "@/lib/currency";
 import FieldError from "@/components/FieldError";
 import { validate, required, isInteger, isPositive, errorInputClass } from "@/lib/validation";
+import { nonNegative, nonNegativeIntProps } from "@/lib/nonNegative";
 
 const STATUS_TABS: { key: string; label: string }[] = [
   { key: "pending_approval", label: "Pending" },
@@ -357,9 +358,9 @@ const VemaReorders = () => {
                     <div>
                       <label className="text-xs text-muted-foreground">Quantity (edit if needed)</label>
                       <input
-                        type="number"
+                        type="number" {...nonNegativeIntProps}
                         value={editQty}
-                        onChange={(e) => setEditQty(e.target.value)}
+                        onChange={(e) => setEditQty(nonNegative(e.target.value))}
                         onBlur={() => setQtyError(vQty())}
                         className={`w-full mt-1 px-3 py-2 text-sm rounded-lg bg-muted/50 border focus:outline-none focus:ring-2 focus:ring-primary/50 ${qtyError ? errorInputClass : "border-border"}`}
                       />

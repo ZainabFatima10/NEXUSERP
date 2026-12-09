@@ -25,7 +25,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -162,7 +162,7 @@ def get_vema_request(request_id: str, db: Session = Depends(get_db)):
 
 
 class ApproveRequestBody(BaseModel):
-    qty: Optional[int] = None
+    qty: Optional[int] = Field(default=None, gt=0)
     vendor_id: Optional[str] = None
     note: Optional[str] = None
 

@@ -29,7 +29,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
-from pydantic import BaseModel, EmailStr, ValidationError
+from pydantic import BaseModel, EmailStr, Field, ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -147,9 +147,9 @@ class VendorApplicationItemIn(BaseModel):
     category: Optional[str] = None
     description: Optional[str] = None
     unit: str
-    unit_price: float
-    moq: Optional[float] = None
-    lead_time_days: Optional[int] = None
+    unit_price: float = Field(ge=0)
+    moq: Optional[float] = Field(default=None, ge=0)
+    lead_time_days: Optional[int] = Field(default=None, ge=0)
 
 
 class VendorApplicationPayload(BaseModel):
@@ -160,7 +160,7 @@ class VendorApplicationPayload(BaseModel):
     ntn: str
     strn: Optional[str] = None
     secp_number: Optional[str] = None
-    year_established: Optional[int] = None
+    year_established: Optional[int] = Field(default=None, ge=1800, le=2100)
     employee_range: Optional[str] = None
     website: Optional[str] = None
     categories: List[str] = []
@@ -179,9 +179,9 @@ class VendorApplicationPayload(BaseModel):
     coverage_cities: List[str] = []
 
     # Step 3 — Commercial terms
-    lead_time_days: Optional[int] = None
+    lead_time_days: Optional[int] = Field(default=None, ge=0)
     payment_terms: Optional[str] = None
-    min_order_value: Optional[float] = None
+    min_order_value: Optional[float] = Field(default=None, ge=0)
     warranty: Optional[str] = None
     bank_name: Optional[str] = None
     bank_account_title: Optional[str] = None

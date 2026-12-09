@@ -22,6 +22,7 @@ import {
   validate, required, isEmail, isInteger, isPositive, isNonNegative, min, max, minLength, maxLength,
   isPakistaniMobile, isPakistaniIBANChecksum, errorInputClass,
 } from "@/lib/validation";
+import { nonNegative, nonNegativeInputProps, nonNegativeIntProps } from "@/lib/nonNegative";
 
 const BUSINESS_TYPES = ["Manufacturer", "Distributor", "Authorized Dealer", "Service Provider", "Other"];
 const PK_PROVINCES = ["Punjab", "Sindh", "Khyber Pakhtunkhwa", "Balochistan", "Gilgit-Baltistan", "Azad Kashmir", "Islamabad Capital Territory"];
@@ -440,10 +441,10 @@ const BecomeVendor = () => {
                 <div>
                   <label className={labelCls}>Year Established</label>
                   <input
-                    type="number"
+                    type="number" {...nonNegativeIntProps}
                     className={`${inputCls} ${fieldErrors.year_established ? errorInputClass : ""}`}
                     value={form.year_established ?? ""}
-                    onChange={(e) => update("year_established", e.target.value ? Number(e.target.value) : undefined)}
+                    onChange={(e) => update("year_established", nonNegative(e.target.value) ? Number(nonNegative(e.target.value)) : undefined)}
                     onBlur={() => setFieldError("year_established", vYearEstablished())}
                   />
                   <FieldError message={fieldErrors.year_established} />
@@ -582,10 +583,10 @@ const BecomeVendor = () => {
                 <div>
                   <label className={labelCls}>Standard Lead Time (days)</label>
                   <input
-                    type="number"
+                    type="number" {...nonNegativeIntProps}
                     className={`${inputCls} ${fieldErrors.lead_time_days ? errorInputClass : ""}`}
                     value={form.lead_time_days ?? ""}
-                    onChange={(e) => update("lead_time_days", e.target.value ? Number(e.target.value) : undefined)}
+                    onChange={(e) => update("lead_time_days", nonNegative(e.target.value) ? Number(nonNegative(e.target.value)) : undefined)}
                     onBlur={() => setFieldError("lead_time_days", vLeadTime())}
                   />
                   <FieldError message={fieldErrors.lead_time_days} />
@@ -597,10 +598,10 @@ const BecomeVendor = () => {
                 <div>
                   <label className={labelCls}>Minimum Order Value (PKR)</label>
                   <input
-                    type="number"
+                    type="number" {...nonNegativeInputProps}
                     className={`${inputCls} ${fieldErrors.min_order_value ? errorInputClass : ""}`}
                     value={form.min_order_value ?? ""}
-                    onChange={(e) => update("min_order_value", e.target.value ? Number(e.target.value) : undefined)}
+                    onChange={(e) => update("min_order_value", nonNegative(e.target.value) ? Number(nonNegative(e.target.value)) : undefined)}
                     onBlur={() => setFieldError("min_order_value", vMinOrderValue())}
                   />
                   <FieldError message={fieldErrors.min_order_value} />
@@ -742,30 +743,30 @@ const BecomeVendor = () => {
                         </td>
                         <td className="py-1.5 pr-2">
                           <input
-                            type="number"
+                            type="number" {...nonNegativeInputProps}
                             className={`${inputCls} ${fieldErrors[`item_${idx}_price`] ? errorInputClass : ""}`}
                             value={item.unit_price}
-                            onChange={(e) => updateRow(idx, { unit_price: Number(e.target.value) })}
+                            onChange={(e) => updateRow(idx, { unit_price: Number(nonNegative(e.target.value)) })}
                             onBlur={() => setFieldError(`item_${idx}_price`, vItemPrice(idx))}
                           />
                           <FieldError message={fieldErrors[`item_${idx}_price`]} />
                         </td>
                         <td className="py-1.5 pr-2">
                           <input
-                            type="number"
+                            type="number" {...nonNegativeInputProps}
                             className={`${inputCls} ${fieldErrors[`item_${idx}_moq`] ? errorInputClass : ""}`}
                             value={item.moq ?? ""}
-                            onChange={(e) => updateRow(idx, { moq: e.target.value ? Number(e.target.value) : undefined })}
+                            onChange={(e) => updateRow(idx, { moq: nonNegative(e.target.value) ? Number(nonNegative(e.target.value)) : undefined })}
                             onBlur={() => setFieldError(`item_${idx}_moq`, vItemMoq(idx))}
                           />
                           <FieldError message={fieldErrors[`item_${idx}_moq`]} />
                         </td>
                         <td className="py-1.5 pr-2">
                           <input
-                            type="number"
+                            type="number" {...nonNegativeIntProps}
                             className={`${inputCls} ${fieldErrors[`item_${idx}_lead`] ? errorInputClass : ""}`}
                             value={item.lead_time_days ?? ""}
-                            onChange={(e) => updateRow(idx, { lead_time_days: e.target.value ? Number(e.target.value) : undefined })}
+                            onChange={(e) => updateRow(idx, { lead_time_days: nonNegative(e.target.value) ? Number(nonNegative(e.target.value)) : undefined })}
                             onBlur={() => setFieldError(`item_${idx}_lead`, vItemLeadTime(idx))}
                           />
                           <FieldError message={fieldErrors[`item_${idx}_lead`]} />

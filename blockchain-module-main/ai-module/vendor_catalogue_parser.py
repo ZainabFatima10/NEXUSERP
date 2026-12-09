@@ -171,6 +171,8 @@ def parse_catalogue_file(content: bytes, filename: str, known_categories: list[s
         if moq_raw:
             try:
                 moq_val = float(moq_raw.replace(",", ""))
+                if moq_val < 0:
+                    reasons.append("MOQ is negative")
             except ValueError:
                 reasons.append(f"MOQ '{moq_raw}' is not numeric")
 
@@ -179,6 +181,8 @@ def parse_catalogue_file(content: bytes, filename: str, known_categories: list[s
         if lead_time_raw:
             try:
                 lead_time_val = int(float(lead_time_raw))
+                if lead_time_val < 0:
+                    reasons.append("lead time is negative")
             except ValueError:
                 reasons.append(f"lead time '{lead_time_raw}' is not numeric")
 

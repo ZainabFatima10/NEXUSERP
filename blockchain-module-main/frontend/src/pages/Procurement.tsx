@@ -17,6 +17,7 @@ import InvoiceModal from "@/components/InvoiceModal";
 import { formatPKR } from "@/lib/currency";
 import FieldError from "@/components/FieldError";
 import { validate, isInteger, errorInputClass, orderQuantityError, unitPriceError } from "@/lib/validation";
+import { nonNegative, nonNegativeInputProps } from "@/lib/nonNegative";
 
 const StatusBadge = ({ status }: { status: string }) => {
   const colors: Record<string, string> = {
@@ -300,11 +301,9 @@ const Procurement = () => {
             <div>
               <label className="block text-sm font-medium text-muted-foreground mb-1.5">Quantity</label>
               <input
-                type="number"
-                min={0}
-                step="any"
+                type="number" {...nonNegativeInputProps}
                 value={formQty}
-                onChange={(e) => setFormQty(e.target.value)}
+                onChange={(e) => setFormQty(nonNegative(e.target.value))}
                 aria-invalid={!!qtyError}
                 className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 ${qtyError ? errorInputClass : "border-border"}`}
               />
@@ -315,11 +314,9 @@ const Procurement = () => {
                 Unit Price (PKR) <span className="text-muted-foreground text-xs">— auto-filled from catalog, editable</span>
               </label>
               <input
-                type="number"
-                min={0}
-                step="any"
+                type="number" {...nonNegativeInputProps}
                 value={formPrice}
-                onChange={(e) => setFormPrice(e.target.value)}
+                onChange={(e) => setFormPrice(nonNegative(e.target.value))}
                 placeholder="Leave blank to omit"
                 aria-invalid={!!priceError}
                 className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 ${priceError ? errorInputClass : "border-border"}`}

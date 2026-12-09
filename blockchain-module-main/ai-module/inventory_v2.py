@@ -6,7 +6,7 @@ import uuid, json
 from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
@@ -396,7 +396,7 @@ def reorder_critical_items(source: str = "startup") -> dict:
 # ────────────────────────────────────────────────────────────────────────────
 
 class StockUpdateRequest(BaseModel):
-    current_stock: float
+    current_stock: float = Field(ge=0)
     notes:         Optional[str] = None
 
 

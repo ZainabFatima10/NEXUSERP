@@ -17,6 +17,7 @@ import FieldError from "@/components/FieldError";
 import { validate, isInteger, errorInputClass, receivedQuantityError } from "@/lib/validation";
 
 import ModalPortal from "@/components/ModalPortal";
+import { nonNegative, nonNegativeInputProps } from "@/lib/nonNegative";
 interface Props {
   order: ProcurementOrder;
   onClose: () => void;
@@ -417,11 +418,9 @@ const OrderDetailModal = ({ order: initialOrder, onClose, onUpdate }: Props) => 
                     <div>
                       <label className="block text-xs font-medium text-muted-foreground mb-1">Qty Received</label>
                       <input
-                        type="number"
-                        min={0}
-                        step="any"
+                        type="number" {...nonNegativeInputProps}
                         value={ciQty}
-                        onChange={(e) => setCiQty(e.target.value)}
+                        onChange={(e) => setCiQty(nonNegative(e.target.value))}
                         aria-invalid={!!ciQtyError}
                         className={`w-full px-3 py-2 text-sm rounded-lg bg-muted/50 border focus:outline-none focus:ring-2 focus:ring-primary/50 ${ciQtyError ? errorInputClass : "border-border"}`}
                       />

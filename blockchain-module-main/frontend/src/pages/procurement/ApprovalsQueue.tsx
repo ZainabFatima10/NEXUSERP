@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatPKR } from "@/lib/currency";
 
 import ModalPortal from "@/components/ModalPortal";
+import { nonNegative, nonNegativeInputProps } from "@/lib/nonNegative";
 
 type Tab = "pending" | "approved" | "rejected";
 
@@ -354,8 +355,8 @@ const ApprovalsQueue = () => {
 
             <label className="block text-sm font-medium text-muted-foreground mb-1.5">Quantity ({editing.unit})</label>
             <input
-              type="number" min={0} step="any" value={editQty}
-              onChange={(e) => setEditQty(e.target.value)}
+              type="number" {...nonNegativeInputProps} value={editQty}
+              onChange={(e) => setEditQty(nonNegative(e.target.value))}
               aria-invalid={!!editQtyError}
               className={`w-full px-4 py-2.5 rounded-lg bg-muted/50 border text-foreground focus:outline-none focus:ring-2 ${editQtyError ? "border-destructive focus:ring-destructive/40" : "border-border focus:ring-primary/50"}`}
             />
