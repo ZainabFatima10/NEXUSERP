@@ -81,6 +81,22 @@ def _send_via_n8n(to_email: str, subject: str, html_body: str) -> bool:
     return False
 
 
+def html_to_text(html_body: str) -> str:
+    """Plain-text copy of an HTML email. Mail with only an HTML part is a
+    common spam signal, so every email carries both. Links keep their URL:
+    "Accept (https://...)". mail-relay.gs does the same for mail sent via n8n."""
+    import re
+    t = re.sub(r"(?is)<(style|script|head)[^>]*>.*?</\1>", "", html_body)
+    t = re.sub(r'(?is)<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', r"\2 (\1)", t)
+    t = re.sub(r"(?i)<br\s*/?>", "\n", t)
+    t = re.sub(r"(?i)</(p|div|h[1-6]|tr|li|table)>", "\n", t)
+    t = re.sub(r"(?i)</t[dh]>", "  ", t)
+    t = html_lib.unescape(re.sub(r"<[^>]+>", "", t))
+    t = re.sub(r"[ \t\r\f\v]+", " ", t)
+    t = re.sub(r" *\n *", "\n", t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
 def _send(to_email: str, subject: str, html_body: str) -> bool:
     """Send an HTML email. Returns True on success."""
     if N8N_EMAIL_WEBHOOK_URL:
@@ -97,6 +113,7 @@ def _send(to_email: str, subject: str, html_body: str) -> bool:
         msg["Subject"] = subject
         msg["From"]    = f"{FROM_NAME} <{SMTP_USER}>"
         msg["To"]      = to_email
+        msg.attach(MIMEText(html_to_text(html_body), "plain"))   # plain first, HTML preferred
         msg.attach(MIMEText(html_body, "html"))
         with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
             server.ehlo()
@@ -165,7 +182,7 @@ def send_vendor_order_email(
           <a href="{confirm_url}"
              style="background:#2e7d5e;color:#fff;padding:14px 36px;border-radius:24px;
                     text-decoration:none;font-weight:700;font-size:15px;display:inline-block;">
-            ✅ Confirm & Accept Order
+            Confirm & Accept Order
           </a>
         </div>
         <p style="color:#888;font-size:12px;line-height:1.6;">
@@ -184,7 +201,7 @@ def send_vendor_order_email(
     """
     return _send_to_vendor(
         vendor_email,
-        f"Purchase Order {order_code} — Action Required",
+        f"Purchase order {order_code} from NEXUS ERP — please confirm",
         html,
     )
 
@@ -222,7 +239,7 @@ def send_contract_ready_email(
     """
     return _send_to_vendor(
         vendor_email,
-        f"Smart Contract Created — Order {order_code}",
+        f"Order {order_code} confirmed — contract and bill",
         html,
     )
 
@@ -262,13 +279,13 @@ def send_delivery_notification_email(
             <td style="padding:10px 14px;">{datetime.now().strftime('%Y-%m-%d %H:%M')} PKT</td>
           </tr>
         </table>
-        {"<p style='color:#2e7d5e;font-weight:600;'>✅ Smart contract has been executed. Payment will be processed per agreed terms.</p>" if condition == "Good" else "<p style='color:#e65100;'>⚠️ Our team will be in contact regarding the delivery condition.</p>"}
+        {"<p style='color:#2e7d5e;font-weight:600;'>Smart contract has been executed. Payment will be processed per agreed terms.</p>" if condition == "Good" else "<p style='color:#e65100;'>Our team will be in contact regarding the delivery condition.</p>"}
       </div>
     </div></body></html>
     """
     return _send_to_vendor(
         vendor_email,
-        f"Delivery Received — Order {order_code}",
+        f"Order {order_code} — delivery received",
         html,
     )
 
@@ -392,7 +409,7 @@ def send_vendor_approved_email(
     <div style="max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;
                 box-shadow:0 4px 24px rgba(0,0,0,0.08);">
       <div style="background:#2e7d5e;padding:24px 32px;">
-        <h2 style="color:#fff;margin:0;font-size:20px;">🎉 You're an Approved Vendor</h2>
+        <h2 style="color:#fff;margin:0;font-size:20px;">You're an Approved Vendor</h2>
         <p style="color:rgba(255,255,255,0.85);margin:4px 0 0;font-size:13px;">NEXUS ERP · PowerGrid Optimizer</p>
       </div>
       <div style="padding:32px;">
@@ -469,7 +486,7 @@ def send_vendor_needs_info_email(
       </div>
     </div></body></html>
     """
-    return _send_to_vendor(to_email, "Action Needed on Your Vendor Application — NEXUS ERP", html)
+    return _send_to_vendor(to_email, "Your NEXUS ERP vendor application — more information needed", html)
 
 
 def send_vendor_order_placed_email(
@@ -526,18 +543,18 @@ def send_vendor_order_placed_email(
         <div style="text-align:center;margin:28px 0 12px;">
           <a href="{accept_url}" style="background:#2e7d5e;color:#fff;padding:14px 32px;border-radius:24px;
              text-decoration:none;font-weight:700;font-size:15px;display:inline-block;margin:0 6px;">
-            ✅ Accept
+            Accept
           </a>
           <a href="{reject_url}" style="background:#b91c1c;color:#fff;padding:14px 32px;border-radius:24px;
              text-decoration:none;font-weight:700;font-size:15px;display:inline-block;margin:0 6px;">
-            ❌ Reject
+            Reject
           </a>
         </div>
         <p style="color:#888;font-size:12px;">This link expires {expires_at}.</p>
       </div>
     </div></body></html>
     """
-    return _send_to_vendor(vendor_email, f"Purchase Order {order_code} — Action Required", html)
+    return _send_to_vendor(vendor_email, f"Purchase order {order_code} from NEXUS ERP — please confirm", html)
 
 
 def send_vendor_order_shipment_link_email(
@@ -565,7 +582,7 @@ def send_vendor_order_shipment_link_email(
         <div style="text-align:center;margin:28px 0 12px;">
           <a href="{shipment_update_url}" style="background:#001F54;color:#fff;padding:14px 36px;
              border-radius:24px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;">
-            📦 Report Shipment Status
+            Report Shipment Status
           </a>
         </div>
         <p style="color:#aaa;font-size:11px;">
@@ -574,7 +591,7 @@ def send_vendor_order_shipment_link_email(
       </div>
     </div></body></html>
     """
-    return _send_to_vendor(vendor_email, f"Order {order_code} Accepted — Your Shipment Update Link", html)
+    return _send_to_vendor(vendor_email, f"Order {order_code} accepted — shipment update link", html)
 
 
 def send_vendor_order_status_checkin_email(
@@ -603,7 +620,7 @@ def send_vendor_order_status_checkin_email(
         <div style="text-align:center;margin:28px 0 12px;">
           <a href="{shipment_update_url}" style="background:#001F54;color:#fff;padding:14px 36px;
              border-radius:24px;text-decoration:none;font-weight:700;font-size:15px;display:inline-block;">
-            📦 Update Delivery Status
+            Update Delivery Status
           </a>
         </div>
         <p style="color:#aaa;font-size:11px;">
@@ -636,7 +653,7 @@ def send_vendor_order_payment_released_email(
       </div>
       <div style="padding:32px;">
         <div style="background:#f0f9f4;border:1px solid #cdeedb;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
-          <p style="color:#2e7d5e;font-weight:700;margin:0;font-size:15px;">✅ Receipt Approved — Payment Released</p>
+          <p style="color:#2e7d5e;font-weight:700;margin:0;font-size:15px;">Receipt Approved — Payment Released</p>
         </div>
         <p style="color:#333;">Dear <b>{vendor_name}</b>,</p>
         <p style="color:#555;line-height:1.6;">
@@ -649,7 +666,7 @@ def send_vendor_order_payment_released_email(
       </div>
     </div></body></html>
     """
-    return _send_to_vendor(vendor_email, f"Payment Released — Order {order_code}", html)
+    return _send_to_vendor(vendor_email, f"Order {order_code} — payment released", html)
 
 
 def _vendor_order_items_table(items: list, currency: str) -> str:
@@ -771,7 +788,7 @@ def send_vendor_order_disputed_email(
       </div>
     </div></body></html>
     """
-    return _send_to_vendor(vendor_email, f"Dispute raised on order {order_code} — action may be needed", html)
+    return _send_to_vendor(vendor_email, f"Order {order_code} — delivery dispute raised", html)
 
 
 def send_internal_notification_email(

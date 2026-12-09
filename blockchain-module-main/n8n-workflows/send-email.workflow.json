@@ -2,16 +2,26 @@
   "id": "send-email-wf",
   "name": "NEXUS ERP — Send Email (all other system emails)",
   "active": false,
-  "settings": { "executionOrder": "v1" },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "nodes": [
     {
       "id": "wh-send-email",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300],
+      "position": [
+        240,
+        300
+      ],
       "webhookId": "send-email-hook",
-      "credentials": { "httpHeaderAuth": { "id": "2", "name": "Nexus Webhook Secret" } },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "2",
+          "name": "Nexus Webhook Secret"
+        }
+      },
       "parameters": {
         "httpMethod": "POST",
         "path": "send-email",
@@ -25,8 +35,16 @@
       "name": "Send Email",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [520, 300],
-      "credentials": { "smtp": { "id": "1", "name": "Nexus SMTP" } },
+      "position": [
+        520,
+        300
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "1",
+          "name": "Nexus SMTP"
+        }
+      },
       "parameters": {
         "fromEmail": "={{ ($json.body.from_name || 'NEXUS ERP') + ' <' + $env.SMTP_USER + '>' }}",
         "toEmail": "={{ $json.body.to }}",
@@ -38,6 +56,16 @@
     }
   ],
   "connections": {
-    "Webhook": { "main": [[{ "node": "Send Email", "type": "main", "index": 0 }]] }
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   }
 }
