@@ -147,11 +147,22 @@ def trigger_contract_confirmation_email(
 # ─────────────────────────────────────────────────────────────────────────
 # Phase 2 — vendor_orders (order -> accept/reject -> contract -> shipment)
 #
-# Routed through direct SMTP (email_service.py), not n8n — n8n isn't running
-# in this deployment. The n8n workflow JSONs under n8n-workflows/ and the
-# N8N_VENDOR_ORDER_*_WEBHOOK_URL env vars are left in place; switching back
-# just means restoring the _post_webhook(...) call in each function below.
+# Each of these goes to its own n8n workflow when that workflow's URL is set
+# (n8n-workflows/vendor-order-*.workflow.json), and otherwise — or if the
+# n8n call fails — through email_service, which itself uses n8n's generic
+# send-email workflow (N8N_EMAIL_WEBHOOK_URL) or SMTP. The vendor address
+# always passes through email_service.vendor_recipient().
 # ─────────────────────────────────────────────────────────────────────────
+
+def _workflow_or_direct(url: str, payload: dict, dev_message: str, send_direct) -> dict:
+    if url:
+        result = _post_webhook(url, jsonable_encoder(payload), dev_message=dev_message)
+        if result["status"] == "Sent":
+            return result
+        print(f"[WARN] n8n workflow call failed ({str(result['response_body'])[:200]}) — sending directly instead")
+    ok = send_direct()
+    return {"status": "Sent" if ok else "Failed", "message_id": None, "response_body": "email_service"}
+
 
 def trigger_vendor_order_email(
     order: dict,
@@ -162,13 +173,26 @@ def trigger_vendor_order_email(
 ) -> dict:
     """New order against the vendor's own catalogue (vendor_items) —
     itemized bill + Accept/Reject, no login needed."""
-    ok = email_service.send_vendor_order_placed_email(
-        order["vendor_email"], order["vendor_name"], order["order_code"],
-        order["destination_name"], items, float(order["subtotal"]),
-        float(order["total_amount"]), order["currency"], str(expires_at),
-        accept_url, reject_url,
+    payload = {
+        "order_id": order["id"], "order_code": order["order_code"],
+        "vendor_name": order["vendor_name"],
+        "vendor_email": email_service.vendor_recipient(order["vendor_email"]),
+        "destination": order["destination_name"],
+        "requested_delivery_date": str(order["requested_delivery_date"]) if order.get("requested_delivery_date") else None,
+        "items": items, "subtotal": float(order["subtotal"]), "total_amount": float(order["total_amount"]),
+        "currency": order["currency"], "expires_at": str(expires_at),
+        "accept_url": accept_url, "reject_url": reject_url,
+    }
+    return _workflow_or_direct(
+        N8N_VENDOR_ORDER_WEBHOOK_URL, payload,
+        f"[n8n not configured] vendor order email {order['order_code']} — Accept: {accept_url}",
+        lambda: email_service.send_vendor_order_placed_email(
+            order["vendor_email"], order["vendor_name"], order["order_code"],
+            order["destination_name"], items, float(order["subtotal"]),
+            float(order["total_amount"]), order["currency"], str(expires_at),
+            accept_url, reject_url,
+        ),
     )
-    return {"status": "Sent" if ok else "Failed", "message_id": None, "response_body": "direct SMTP"}
 
 
 def trigger_vendor_order_shipment_link_email(
@@ -177,10 +201,18 @@ def trigger_vendor_order_shipment_link_email(
 ) -> dict:
     """Sent right after the vendor accepts — gives them the no-login link
     to report Dispatched / In Transit / Out for Delivery updates."""
-    ok = email_service.send_vendor_order_shipment_link_email(
-        order["vendor_email"], order["vendor_name"], order["order_code"], shipment_update_url,
+    payload = {
+        "order_id": order["id"], "order_code": order["order_code"], "vendor_name": order["vendor_name"],
+        "vendor_email": email_service.vendor_recipient(order["vendor_email"]),
+        "shipment_update_url": shipment_update_url,
+    }
+    return _workflow_or_direct(
+        N8N_VENDOR_ORDER_SHIPMENT_LINK_WEBHOOK_URL, payload,
+        f"[n8n not configured] shipment link {order['order_code']}: {shipment_update_url}",
+        lambda: email_service.send_vendor_order_shipment_link_email(
+            order["vendor_email"], order["vendor_name"], order["order_code"], shipment_update_url,
+        ),
     )
-    return {"status": "Sent" if ok else "Failed", "message_id": None, "response_body": "direct SMTP"}
 
 
 def trigger_vendor_order_status_checkin_email(
@@ -192,11 +224,20 @@ def trigger_vendor_order_status_checkin_email(
     check_vendor_status_checkins) — a friendly "what's the status?" nudge
     with a fresh copy of the no-login shipment-update link, reusing the
     same page as the one sent at acceptance."""
-    ok = email_service.send_vendor_order_status_checkin_email(
-        order["vendor_email"], order["vendor_name"], order["order_code"],
-        order["contract_status"], shipment_update_url,
+    payload = {
+        "order_id": order["id"], "order_code": order["order_code"], "vendor_name": order["vendor_name"],
+        "vendor_email": email_service.vendor_recipient(order["vendor_email"]),
+        "contract_status": order["contract_status"], "items": items,
+        "shipment_update_url": shipment_update_url,
+    }
+    return _workflow_or_direct(
+        N8N_VENDOR_ORDER_STATUS_CHECKIN_WEBHOOK_URL, payload,
+        f"[n8n not configured] status check-in {order['order_code']}: {shipment_update_url}",
+        lambda: email_service.send_vendor_order_status_checkin_email(
+            order["vendor_email"], order["vendor_name"], order["order_code"],
+            order["contract_status"], shipment_update_url,
+        ),
     )
-    return {"status": "Sent" if ok else "Failed", "message_id": None, "response_body": "direct SMTP"}
 
 
 def trigger_vendor_order_payment_released_email(order: dict) -> dict:
@@ -204,12 +245,20 @@ def trigger_vendor_order_payment_released_email(order: dict) -> dict:
     — after the contract executes and the settlement window elapses), not
     at approval time — so the vendor is only ever told money is on its way
     once it really is. Amount is the vendor's payout (subtotal), in PKR."""
-    ok = email_service.send_vendor_order_payment_released_email(
-        order["vendor_email"], order["vendor_name"], order["order_code"],
-        float(order.get("vendor_payout_amount") or order["subtotal"]), "PKR",
-        payout_ref=order.get("payout_ref"),
+    payout = float(order.get("vendor_payout_amount") or order["subtotal"])
+    payload = {
+        "order_id": order["id"], "order_code": order["order_code"], "vendor_name": order["vendor_name"],
+        "vendor_email": email_service.vendor_recipient(order["vendor_email"]),
+        "total_amount": payout, "currency": "PKR",
+    }
+    return _workflow_or_direct(
+        N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL, payload,
+        f"[n8n not configured] payment released {order['order_code']}",
+        lambda: email_service.send_vendor_order_payment_released_email(
+            order["vendor_email"], order["vendor_name"], order["order_code"], payout, "PKR",
+            payout_ref=order.get("payout_ref"),
+        ),
     )
-    return {"status": "Sent" if ok else "Failed", "message_id": None, "response_body": "direct SMTP"}
 
 
 def trigger_vendor_order_cancelled_email(

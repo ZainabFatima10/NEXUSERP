@@ -66,7 +66,8 @@ python -c "import secrets; print(secrets.token_urlsafe(18))"                    
 | `BASE_URL` | `https://nexus-erp-api.onrender.com` |
 | `FRONTEND_URL` | `https://nexus-erp.onrender.com` |
 | `VITE_API_URL` | `https://nexus-erp-api.onrender.com` (no trailing slash) |
-| `GEMINI_API_KEY`, `SMTP_USER`, `SMTP_PASSWORD` | Optional. Blank means VEMA uses the keyword classifier and emails go to the log |
+| `GEMINI_API_KEY`, `OPENWEATHER_API_KEY` | Optional. Blank means VEMA uses the keyword classifier and voice is text-only, and the outage model uses default weather |
+| `N8N_WEBHOOK_SECRET`, `N8N_EMAIL_WEBHOOK_URL`, `N8N_*_WEBHOOK_URL` | Printed by `deploy/n8n-gcp/setup.sh` (always-on n8n on a free Google Cloud VM). Blank means emails only go to the log. `SMTP_*` doesn't help here: Render's free tier blocks outgoing SMTP |
 
    If Render gives a service a different URL (for example a name with a suffix, when the name is taken), use the real URLs from the dashboard. Then redeploy the static site, because `VITE_API_URL` is baked in at build time.
 
@@ -99,10 +100,10 @@ To test it, push any commit to `main` and watch **Actions**. The `deploy` job en
 
 Each of these falls back to its dev mode (see `CLAUDE.md`), so the app still works without them:
 
-- **n8n**: vendor emails go through the backend's SMTP fallback, or to the log if SMTP is unset.
+- **n8n** doesn't run on Render. Run it on a free Google Cloud VM with `deploy/n8n-gcp/` (see its README) and add the printed `N8N_*` variables. Every email then goes through n8n. Without them, emails only go to the log.
 - **Hardhat chain**: `CHAIN_RPC_URL` is unset, so ShipmentEscrow calls are logged, not sent. A Sepolia RPC from a free provider can be added later (see `SHIPMENT_ESCROW.md`).
-- **Voice STT/TTS**: the whisper and kokoro packages are not installed (too big for 512 MB). The portal runs text-only.
-- **Trained XGBoost `.pkl` models**: they are gitignored, so the heuristic fallback is used.
+- **Voice STT/TTS**: the whisper and kokoro packages are not installed (too big for 512 MB). Speech-to-text uses Gemini instead (with a model fallback), and the portal falls back to the browser's speech recognition.
+- **XGBoost `.pkl` models** are gitignored. The Docker image trains them at build time.
 - **Scheduled reminders** (APScheduler) only run while the backend is awake. On the free tier it sleeps after 15 idle minutes, so reminders fire late, at the next wake-up.
 
 ## Troubleshooting

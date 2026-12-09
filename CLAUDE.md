@@ -178,7 +178,10 @@ Optional integrations gracefully no-op in dev mode when unset (see each
 service file's dev-mode fallback): `MISTRAL_API_KEY` (VEMA classification —
 falls back to a keyword classifier), `N8N_WEBHOOK_URL` and the other
 `N8N_*_WEBHOOK_URL` vars (vendor emails — fall back to console logging
-with the accept/reject/shipment-update URLs printed), SMTP vars (all
+with the accept/reject/shipment-update URLs printed), `N8N_EMAIL_WEBHOOK_URL`
+(every other email via n8n's generic send-email workflow — production uses this,
+since Render's free tier blocks SMTP; n8n runs on a Google Cloud VM, see
+`deploy/n8n-gcp/`), SMTP vars (all
 outbound email — falls back to console printing), `openai-whisper`/`kokoro`
 packages (voice STT/TTS — falls back to text-only), `CHAIN_RPC_URL`
 (ShipmentEscrow calls — falls back to console logging; see

@@ -21,6 +21,13 @@ SMTP_USER     = os.getenv("SMTP_USER", "")           # your Gmail
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")       # App password
 FROM_NAME     = os.getenv("FROM_NAME", "NEXUS ERP — PowerGrid Optimizer")
 BASE_URL      = os.getenv("BASE_URL", "http://localhost:8000")
+
+# Every email can instead be handed to n8n's generic "send-email" workflow
+# (n8n-workflows/send-email.workflow.json) — needed on hosts that block
+# outbound SMTP (Render's free tier). n8n sends it with its own SMTP
+# credential. Takes priority over direct SMTP when set.
+N8N_EMAIL_WEBHOOK_URL = os.getenv("N8N_EMAIL_WEBHOOK_URL", "").strip()
+N8N_WEBHOOK_SECRET    = os.getenv("N8N_WEBHOOK_SECRET", "")
 # Every email meant for a vendor (orders, reorders, cancellations, disputes,
 # payouts, onboarding, and the n8n vendor workflows) goes to this one inbox
 # instead of the vendor's own address. Staff/customer emails are unaffected
@@ -43,8 +50,30 @@ def _send_to_vendor(vendor_email: str, subject: str, html_body: str) -> bool:
     return _send(vendor_recipient(vendor_email), subject, html_body)
 
 
+def _send_via_n8n(to_email: str, subject: str, html_body: str) -> bool:
+    import httpx
+    headers = {"X-Webhook-Secret": N8N_WEBHOOK_SECRET} if N8N_WEBHOOK_SECRET else {}
+    try:
+        resp = httpx.post(
+            N8N_EMAIL_WEBHOOK_URL,
+            json={"to": to_email, "subject": subject, "html": html_body, "from_name": FROM_NAME},
+            headers=headers, timeout=30.0,
+        )
+        if resp.status_code < 400:
+            return True
+        print(f"❌ n8n send-email returned {resp.status_code}: {resp.text[:200]}")
+    except Exception as e:
+        print(f"❌ n8n send-email failed: {e}")
+    return False
+
+
 def _send(to_email: str, subject: str, html_body: str) -> bool:
     """Send an HTML email. Returns True on success."""
+    if N8N_EMAIL_WEBHOOK_URL:
+        if _send_via_n8n(to_email, subject, html_body):
+            return True
+        if not SMTP_USER or not SMTP_PASSWORD:
+            return False   # n8n failed and there is no SMTP to fall back to
     if not SMTP_USER or not SMTP_PASSWORD:
         # Dev mode: just print
         print(f"\n[DEV EMAIL] To: {to_email} | Subject: {subject}\n")

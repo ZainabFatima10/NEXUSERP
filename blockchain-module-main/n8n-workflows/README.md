@@ -15,6 +15,9 @@ running `nexus_n8n` container's own database.
 | `vendor-order-shipment-link.workflow.json` | `/webhook/vendor-order-shipment-link` | `vendor_orders` on vendor **accept** | The no-login shipment-update link |
 | `vendor-order-payment-released.workflow.json` | `/webhook/vendor-order-payment-released` | `vendor_orders.approve_receipt_endpoint()` | Payment-released confirmation |
 | `vendor-order-status-checkin.workflow.json` | `/webhook/vendor-order-status-checkin` | `vendor_orders.check_vendor_status_checkins()` (scheduler, ~3x/day while in flight) | "What's the status?" nudge + shipment-update link |
+| `send-email.workflow.json` | `/webhook/send-email` | `email_service._send()` when `N8N_EMAIL_WEBHOOK_URL` is set | Any other email (`to`, `subject`, `html`): onboarding, cancellations, disputes, customer and staff notifications |
+
+Production runs these on an always-on Google Cloud VM. `../../deploy/n8n-gcp/setup.sh` imports all of them.
 
 Every workflow is just two nodes: a `Webhook` node secured with a
 **Header Auth** credential (`X-Webhook-Secret`), and a `Send Email`
