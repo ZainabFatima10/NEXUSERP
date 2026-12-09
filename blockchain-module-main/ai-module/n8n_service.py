@@ -22,16 +22,18 @@ import email_service
 
 load_dotenv()
 
-N8N_WEBHOOK_URL = os.getenv("N8N_WEBHOOK_URL", "")
-N8N_CONTRACT_CONFIRMATION_WEBHOOK_URL = os.getenv("N8N_CONTRACT_CONFIRMATION_WEBHOOK_URL", "")
+# Each URL defaults to {N8N_BASE_URL}/webhook/<path> (see email_service.n8n_webhook_url).
+_url = email_service.n8n_webhook_url
+N8N_WEBHOOK_URL = _url("N8N_WEBHOOK_URL", "vendor-reorder-email")
+N8N_CONTRACT_CONFIRMATION_WEBHOOK_URL = _url("N8N_CONTRACT_CONFIRMATION_WEBHOOK_URL", "vendor-contract-confirmation")
 N8N_WEBHOOK_SECRET = os.getenv("N8N_WEBHOOK_SECRET", "")
 
 # Phase 2 — vendor_orders flow (distinct from the Phase 1 auto-reorder
 # webhooks above; see n8n-workflows/vendor-order-*.workflow.json).
-N8N_VENDOR_ORDER_WEBHOOK_URL = os.getenv("N8N_VENDOR_ORDER_WEBHOOK_URL", "")
-N8N_VENDOR_ORDER_SHIPMENT_LINK_WEBHOOK_URL = os.getenv("N8N_VENDOR_ORDER_SHIPMENT_LINK_WEBHOOK_URL", "")
-N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL = os.getenv("N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL", "")
-N8N_VENDOR_ORDER_STATUS_CHECKIN_WEBHOOK_URL = os.getenv("N8N_VENDOR_ORDER_STATUS_CHECKIN_WEBHOOK_URL", "")
+N8N_VENDOR_ORDER_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_WEBHOOK_URL", "vendor-order-email")
+N8N_VENDOR_ORDER_SHIPMENT_LINK_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_SHIPMENT_LINK_WEBHOOK_URL", "vendor-order-shipment-link")
+N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL", "vendor-order-payment-released")
+N8N_VENDOR_ORDER_STATUS_CHECKIN_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_STATUS_CHECKIN_WEBHOOK_URL", "vendor-order-status-checkin")
 
 
 def _post_webhook(url: str, payload: dict, *, dev_message: str) -> dict:
@@ -48,7 +50,7 @@ def _post_webhook(url: str, payload: dict, *, dev_message: str) -> dict:
         headers["X-Webhook-Secret"] = N8N_WEBHOOK_SECRET
 
     try:
-        resp = httpx.post(url, json=payload, headers=headers, timeout=15.0)
+        resp = httpx.post(url, json=payload, headers=headers, timeout=60.0)   # covers a cold-starting free Render instance
         if resp.status_code >= 400:
             return {"status": "Failed", "message_id": None, "response_body": resp.text[:500]}
         data = {}
@@ -153,6 +155,19 @@ def trigger_contract_confirmation_email(
 # send-email workflow (N8N_EMAIL_WEBHOOK_URL) or SMTP. The vendor address
 # always passes through email_service.vendor_recipient().
 # ─────────────────────────────────────────────────────────────────────────
+
+def keep_n8n_awake() -> None:
+    """Pinged every 10 minutes by reminder_scheduler (and once at startup).
+    n8n on Render's free tier sleeps after 15 idle minutes and takes ~50s to
+    wake, so this keeps it up for as long as the backend itself is up."""
+    base = email_service.N8N_BASE_URL
+    if not base:
+        return
+    try:
+        httpx.get(f"{base}/healthz", timeout=60.0)
+    except Exception as e:
+        print(f"[WARN] n8n keep-alive ping failed: {e}")
+
 
 def _workflow_or_direct(url: str, payload: dict, dev_message: str, send_direct) -> dict:
     if url:

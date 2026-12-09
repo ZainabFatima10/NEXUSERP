@@ -26,8 +26,22 @@ BASE_URL      = os.getenv("BASE_URL", "http://localhost:8000")
 # (n8n-workflows/send-email.workflow.json) — needed on hosts that block
 # outbound SMTP (Render's free tier). n8n sends it with its own SMTP
 # credential. Takes priority over direct SMTP when set.
-N8N_EMAIL_WEBHOOK_URL = os.getenv("N8N_EMAIL_WEBHOOK_URL", "").strip()
+#
+# N8N_BASE_URL (e.g. https://nexus-n8n.onrender.com) is enough on its own:
+# every workflow's URL defaults to {N8N_BASE_URL}/webhook/<its path>. A
+# workflow's own N8N_*_WEBHOOK_URL, when set, still wins.
+N8N_BASE_URL          = os.getenv("N8N_BASE_URL", "").strip().rstrip("/")
 N8N_WEBHOOK_SECRET    = os.getenv("N8N_WEBHOOK_SECRET", "")
+
+
+def n8n_webhook_url(env_var: str, path: str) -> str:
+    explicit = os.getenv(env_var, "").strip()
+    if explicit:
+        return explicit
+    return f"{N8N_BASE_URL}/webhook/{path}" if N8N_BASE_URL else ""
+
+
+N8N_EMAIL_WEBHOOK_URL = n8n_webhook_url("N8N_EMAIL_WEBHOOK_URL", "send-email")
 # Every email meant for a vendor (orders, reorders, cancellations, disputes,
 # payouts, onboarding, and the n8n vendor workflows) goes to this one inbox
 # instead of the vendor's own address. Staff/customer emails are unaffected
@@ -57,7 +71,7 @@ def _send_via_n8n(to_email: str, subject: str, html_body: str) -> bool:
         resp = httpx.post(
             N8N_EMAIL_WEBHOOK_URL,
             json={"to": to_email, "subject": subject, "html": html_body, "from_name": FROM_NAME},
-            headers=headers, timeout=30.0,
+            headers=headers, timeout=60.0,   # a sleeping free Render instance takes ~50s to wake
         )
         if resp.status_code < 400:
             return True

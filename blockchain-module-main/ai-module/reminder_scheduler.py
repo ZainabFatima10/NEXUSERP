@@ -144,6 +144,12 @@ def start_scheduler():
     _scheduler.add_job(_run_chain_retry_job, "interval", minutes=2, id="chain_tx_retry", max_instances=1)
     _scheduler.add_job(_run_notification_outbox_job, "interval", minutes=1, id="notification_outbox", max_instances=1)
     _scheduler.add_job(_run_vema_reorder_scan, "interval", minutes=30, id="vema_reorder_scan", max_instances=1)
+    # next_run_time=now: also ping once at startup, so n8n is warm by the
+    # time the first email goes out.
+    from datetime import datetime, timezone
+    import n8n_service
+    _scheduler.add_job(n8n_service.keep_n8n_awake, "interval", minutes=10, id="n8n_keep_awake",
+                       max_instances=1, next_run_time=datetime.now(timezone.utc))
     _scheduler.start()
     print("[OK] VEMA reminder scheduler started (checks every 1 minute).")
     print("[OK] Vendor order expiry/reminder checks started (every 5 minutes).")

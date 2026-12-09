@@ -66,6 +66,13 @@ services:
         sync: false
       - key: SMTP_PASSWORD
         sync: false
+      # n8n service URL (deploy/n8n-render/README.md), e.g.
+      # https://nexus-n8n.onrender.com. Every workflow URL is derived from it.
+      - key: N8N_BASE_URL
+        sync: false
+      # Must equal N8N_WEBHOOK_SECRET on the n8n service.
+      - key: N8N_WEBHOOK_SECRET
+        sync: false
 
   # ── Frontend: React + Vite (static site, free, never sleeps) ──────────────
   - type: web

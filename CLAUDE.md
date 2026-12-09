@@ -107,10 +107,11 @@ migration must be idempotent and safe to re-run. Patterns already in use:
 (`sql.split(";")`) — **never put a literal `;` inside a SQL comment**, it
 will be treated as a statement boundary and crash the next startup.
 
-Next new migration should be `023_*.sql` (`020` seeds the starter vendor
+Next new migration should be `024_*.sql` (`020` seeds the starter vendor
 catalogue, idempotently. `021` stores vendor application documents in the DB
 (`content BYTEA`, since Render's disk is wiped on every deploy) and lowers prices.
-`022` adds `complaints.title`, the short title ticket lists show).
+`022` adds `complaints.title`, the short title ticket lists show. `023` creates the
+`n8n` schema that n8n on Render keeps its data in).
 
 ## Known gotchas (found via live-testing against a real Postgres instance — worth re-checking if you touch nearby code)
 
@@ -181,8 +182,9 @@ falls back to a keyword classifier), `N8N_WEBHOOK_URL` and the other
 `N8N_*_WEBHOOK_URL` vars (vendor emails — fall back to console logging
 with the accept/reject/shipment-update URLs printed), `N8N_EMAIL_WEBHOOK_URL`
 (every other email via n8n's generic send-email workflow — production uses this,
-since Render's free tier blocks SMTP; n8n runs on a Google Cloud VM, see
-`deploy/n8n-gcp/`), SMTP vars (all
+since Render's free tier blocks SMTP; n8n runs as a free Render service that
+mails through a Gmail Apps Script relay, see `deploy/n8n-render/`. There
+`N8N_BASE_URL` alone sets every workflow URL), SMTP vars (all
 outbound email — falls back to console printing), `openai-whisper`/`kokoro`
 packages (voice STT/TTS — falls back to text-only), `CHAIN_RPC_URL`
 (ShipmentEscrow calls — falls back to console logging; see
