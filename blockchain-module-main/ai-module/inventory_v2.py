@@ -52,26 +52,53 @@ def safe_encode(encoder, value, default=0):
     except:
         return default
 
-def calculate_prediction(category: str, current_stock: float, min_thresh: int) -> int:
+# The inventory model (models/train_inventory.py) was trained on synthetic
+# rows whose min_threshold is fixed per category (data/generate_inventory_ml.py).
+# Real items range from 20 to 10,000, which a tree model cannot extrapolate
+# to, so each item is scaled into its category's training range, predicted
+# there, and the prediction scaled back.
+_TRAIN_MIN_THRESHOLD = {"Generation": 100, "Infrastructure": 500, "Operational": 50}
+_TRAIN_PRICE = 25000.0   # middle of the training price range (100-50,000 PKR)
+
+
+def _season_for(month: int) -> str:
+    return ("Winter" if month in (12, 1, 2) else "Spring" if month in (3, 4, 5)
+            else "Summer" if month in (6, 7, 8) else "Autumn")
+
+
+def calculate_prediction(category: str, current_stock: float, min_thresh: int,
+                         daily_consumption: Optional[float] = None,
+                         when: Optional[datetime] = None) -> int:
+    """Predicted near-term demand (units) for one item.
+
+    daily_consumption: the item's real usage rate (inventory_items column).
+    Missing, it defaults to 5% of min_threshold, the training data's rate.
+    when: the date to forecast for (season, month, weekday); defaults to now.
+    """
     if MODEL_LOADED:
+        when = when or datetime.now()
+        min_thresh = max(int(min_thresh or 0), 1)
+        train_min = _TRAIN_MIN_THRESHOLD.get(category, 100)
+        k = min_thresh / train_min          # item size vs. training size
+        usage = float(daily_consumption) if daily_consumption else 0.05 * min_thresh
         features = np.array([[
             safe_encode(le_category, category),
-            safe_encode(le_region, "North"), # Default
-            safe_encode(le_weather, "Clear"),
-            safe_encode(le_seasonality, "Spring"),
-            current_stock,
-            50, # Units Sold dummy
-            50, # Units Ordered dummy
-            100.0, # Price dummy
-            0.0, # Discount
-            0, # Promotion
-            100.0, # Competitor Pricing
-            0, # Epidemic
-            min_thresh,
-            datetime.now().month,
-            datetime.now().weekday()
+            safe_encode(le_region, "Islamabad"),
+            safe_encode(le_weather, "Normal"),
+            safe_encode(le_seasonality, _season_for(when.month)),
+            float(current_stock) / k,       # Inventory_Level, training scale
+            usage / k,                      # Units_Sold, training scale
+            0.1 * train_min,                # Units_Ordered: training average
+            _TRAIN_PRICE,                   # Price
+            0.0,                            # Discount
+            0,                              # Promotion
+            _TRAIN_PRICE,                   # Competitor_Pricing (no data: same price)
+            0,                              # Epidemic
+            train_min,                      # Min_Threshold, training scale
+            when.month,
+            when.weekday(),
         ]])
-        return max(1, round(float(pred_model.predict(features)[0])))
+        return max(1, round(float(pred_model.predict(features)[0]) * k))
     else:
         return int(min_thresh * 2) if current_stock < min_thresh else int(current_stock * 0.9)
 
@@ -88,7 +115,7 @@ def _enrich_item(row: dict) -> dict:
     row["days_until_critical"]  = max(0, round((s - cr)  / dc)) if dc > 0 and s > cr else 0
     row["stock_pct"]            = round((s / mn) * 100, 1) if mn > 0 else 100
     row["category"]             = cat
-    row["predicted_demand"]     = calculate_prediction(cat, s, mn)
+    row["predicted_demand"]     = calculate_prediction(cat, s, mn, daily_consumption=dc)
     return row
 
 
@@ -505,7 +532,8 @@ def get_demand_forecast(date: Optional[str] = None, db: Session = Depends(get_db
         cat = item.get("category", "Operational")
 
         # Run prediction
-        pred_demand = calculate_prediction(cat, stock, min_t)
+        pred_demand = calculate_prediction(cat, stock, min_t,
+                                           daily_consumption=item.get("daily_consumption"), when=dt)
         total_predicted += pred_demand
 
         # Compute anticipated status — reorder if the item is Low/Critical

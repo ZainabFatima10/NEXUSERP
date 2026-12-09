@@ -61,6 +61,11 @@ NEXUSERP/
 - **`models/train.py`, `models/train_inventory.py`, the XGBoost inference block
   in `inventory_v2.py`** (`calculate_prediction`, `MODEL_LOADED`, `pred_model`) —
   the outage/demand forecasting models. Orchestrate around them, never edit them.
+  (`calculate_prediction` was changed once, with the owner's OK, to feed the
+  model each item's real `daily_consumption` and scale items into the
+  per-category `min_threshold` range the model was trained on. Before that it
+  predicted ~50 units for every item. It returns ~1-3 days of demand. The
+  Docker image trains all three models at build time.)
 - **`contract_service.py`** — the simulated Hyperledger Fabric smart-contract
   lifecycle (`create_smart_contract`, `sign_contract`, `execute_contract`,
   `reject_contract`). Call these functions; don't modify their logic. Note:

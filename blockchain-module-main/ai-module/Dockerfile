@@ -38,12 +38,15 @@ RUN pip install --no-index --find-links=/wheels -r requirements.txt \
 
 COPY . .
 
-# Train the outage + demand forecast models into models/saved/ (the .pkl
-# files are gitignored). Seeded synthetic data, so every build produces the
-# same models, made with the exact xgboost/scikit-learn versions that serve
-# them. Takes a few seconds. The build fails if training fails.
+# Train the forecast models into models/saved/ (the .pkl files are
+# gitignored): outage + demand (models/train.py) and inventory demand
+# (models/train_inventory.py). Seeded synthetic data, so every build produces
+# the same models, made with the exact xgboost/scikit-learn versions that
+# serve them. Takes a few seconds. The build fails if training fails.
 RUN python data/generate_sample.py && python models/train.py > /tmp/train.log \
- && tail -n 15 /tmp/train.log && test -f models/saved/outage_model.pkl
+ && tail -n 15 /tmp/train.log && test -f models/saved/outage_model.pkl \
+ && python data/generate_inventory_ml.py && python models/train_inventory.py > /tmp/train_inv.log \
+ && grep -E "MAE|R" /tmp/train_inv.log | tail -n 3 && test -f models/saved/inventory_model.pkl
 
 RUN useradd --create-home appuser && chown -R appuser /app
 USER appuser

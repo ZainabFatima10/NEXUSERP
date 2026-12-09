@@ -144,7 +144,7 @@ jobs:
       - name: Forecast models load inside the image
         # The image trains them at build time; without them /api/forecast
         # silently falls back to a formula, so fail loudly here instead.
-        run: docker run --rm -e JWT_SECRET_KEY=ci nexus-api python -c "from api.routes import forecast as f; assert f.MODEL_LOADED, 'forecast models missing'; print(f.get_forecast()['model'])"
+        run: docker run --rm -e JWT_SECRET_KEY=ci nexus-api python -c "from api.routes import forecast as f; assert f.MODEL_LOADED, 'forecast models missing'; import inventory_v2 as i; assert i.MODEL_LOADED, 'inventory model missing'; print(f.get_forecast()['model'], '| inventory model loaded')"
 
   audit:
     name: Dependency audit (non-critical)

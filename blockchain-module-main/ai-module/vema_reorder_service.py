@@ -115,6 +115,7 @@ def _forecast_demand(item: dict) -> float:
             item.get("category", "Operational"),
             float(item.get("current_stock", 0)),
             int(item.get("min_threshold") or 0),
+            daily_consumption=item.get("daily_consumption"),
         ))
     except Exception as e:
         print(f"[WARN] vema_reorder_service: forecast unavailable ({e}), skipping forecast term")
