@@ -1,72 +1,102 @@
-import pandas as pd
-import numpy as np
-from datetime import datetime, timedelta
+"""Generate the synthetic Islamabad grid dataset the forecast models train on.
+
+Writes data/processed/nexus_training_data.csv with every column models/train.py
+needs. Seeded, so every run (and every Docker build) produces the same file.
+
+The columns mirror what api/routes/forecast.py builds at prediction time:
+grid_load uses the same temperature formula, rainfall is daily mm, and
+prev_outage is the previous day's label.
+"""
 import os
+from datetime import datetime, timedelta
 
-os.makedirs("data/raw", exist_ok=True)
-os.makedirs("data/processed", exist_ok=True)
+import numpy as np
+import pandas as pd
 
-# Generate 2 years of daily data
-np.random.seed(42)
-days = 730
-start_date = datetime(2024, 1, 1)
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(BASE_DIR, "data", "processed")
+OUT_FILE = os.path.join(OUT_DIR, "nexus_training_data.csv")
 
-data = []
-for i in range(days):
-    date = start_date + timedelta(days=i)
-    month = date.month
-    dow = date.weekday()
+rng = np.random.default_rng(42)
+DAYS = 3 * 365
+START = datetime(2023, 1, 1)
 
-    # Realistic Pakistan weather patterns
-    if month in [6, 7, 8]:      # Summer — hot
-        temp = np.random.normal(38, 3)
-        humidity = np.random.normal(60, 10)
-    elif month in [12, 1, 2]:   # Winter — cold
-        temp = np.random.normal(10, 4)
-        humidity = np.random.normal(70, 8)
-    else:                        # Spring/Autumn
-        temp = np.random.normal(25, 5)
-        humidity = np.random.normal(55, 10)
 
-    wind_speed = np.random.normal(3.5, 1.2)
+def season_of(month: int) -> int:
+    return 0 if month in (12, 1, 2) else 1 if month in (3, 4, 5) else 2 if month in (6, 7, 8) else 3
 
-    # Demand increases with heat (AC usage)
-    base_demand = 15000
-    temp_effect = (temp - 20) * 200
-    weekend_effect = -800 if dow >= 5 else 0
-    demand_kwh = base_demand + temp_effect + weekend_effect + \
-                 np.random.normal(0, 500)
 
-    # Outage more likely when demand is high + hot
-    outage_prob = 0.05
-    if temp > 35:
-        outage_prob += 0.25
-    if demand_kwh > 20000:
-        outage_prob += 0.20
-    if wind_speed > 5:
-        outage_prob += 0.10
-    outage_label = 1 if np.random.random() < outage_prob else 0
+def weather_for(month: int):
+    # Islamabad: hot pre-monsoon summer, July-August monsoon, cold dry winter.
+    if month in (6, 7, 8):
+        temp, humidity = rng.normal(37, 3), rng.normal(62, 10)
+        rain_chance, rain_mean = (0.55, 14.0) if month in (7, 8) else (0.25, 6.0)
+    elif month in (12, 1, 2):
+        temp, humidity = rng.normal(10, 4), rng.normal(70, 8)
+        rain_chance, rain_mean = 0.15, 4.0
+    else:
+        temp, humidity = rng.normal(25, 5), rng.normal(55, 10)
+        rain_chance, rain_mean = 0.20, 6.0
+    rainfall = rng.exponential(rain_mean) if rng.random() < rain_chance else 0.0
+    wind = max(0.0, rng.normal(3.5, 1.2))
+    return temp, float(np.clip(humidity, 10, 100)), wind, rainfall
 
-    data.append({
-        "date":          date.strftime("%Y-%m-%d"),
-        "city":          "Islamabad",
-        "temperature":   round(temp, 1),
-        "humidity":      round(humidity, 1),
-        "wind_speed":    round(wind_speed, 2),
-        "demand_kwh":    round(demand_kwh, 2),
-        "outage_label":  outage_label,
-        "day_of_week":   dow,
-        "month":         month,
-        "season":        0 if month in [12,1,2] else
-                         1 if month in [3,4,5] else
-                         2 if month in [6,7,8] else 3
-    })
 
-df = pd.DataFrame(data)
-df.to_csv("data/processed/nexus_training_data.csv", index=False)
-print(f"Generated {len(df)} rows of training data")
-print(f"Outage rate: {df['outage_label'].mean()*100:.1f}%")
-print(f"Avg temperature: {df['temperature'].mean():.1f}°C")
-print(f"Avg demand: {df['demand_kwh'].mean():.0f} KWh")
-print("\nSample rows:")
-print(df.head())
+def main():
+    rows = []
+    prev_outage = 0
+    for i in range(DAYS):
+        date = START + timedelta(days=i)
+        month, dow = date.month, date.weekday()
+        temp, humidity, wind, rainfall = weather_for(month)
+
+        # Same formula as forecast.py, plus noise for real-world spread.
+        grid_load = min(95.0, 60.0 + (temp - 20) * 1.2) if temp > 20 else 65.0
+        grid_load = float(np.clip(grid_load + rng.normal(0, 3), 40, 100))
+
+        maintenance = int(rng.random() < 0.05)
+
+        # Demand rises with heat (air conditioning), drops at weekends.
+        demand = (15000 + (temp - 20) * 200 - (800 if dow >= 5 else 0)
+                  + rng.normal(0, 500))
+
+        # Outage risk score: each stress factor adds risk, turned into a
+        # probability with a logistic curve, so days are not all-or-nothing.
+        risk = (0.08 * (temp - 25)
+                + 1.4 * (temp > 35)
+                + 1.0 * (demand > 20000)
+                + 0.9 * (wind > 5)
+                + 1.3 * (rainfall > 10)
+                + 1.4 * (grid_load > 90)
+                + 0.8 * prev_outage
+                + 1.6 * maintenance)
+        p = 1 / (1 + np.exp(-(risk - 3.0) * 1.6))
+        outage = int(rng.random() < p)
+
+        rows.append({
+            "date": date.strftime("%Y-%m-%d"),
+            "city": "Islamabad",
+            "temperature": round(temp, 1),
+            "humidity": round(humidity, 1),
+            "wind_speed": round(wind, 2),
+            "rainfall": round(rainfall, 1),
+            "grid_load": round(grid_load, 1),
+            "demand_kwh": round(demand, 2),
+            "prev_outage": prev_outage,
+            "maintenance": maintenance,
+            "outage_label": outage,
+            "day_of_week": dow,
+            "month": month,
+            "season": season_of(month),
+        })
+        prev_outage = outage
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    df = pd.DataFrame(rows)
+    df.to_csv(OUT_FILE, index=False)
+    print(f"Generated {len(df)} rows -> {OUT_FILE}")
+    print(f"Outage rate: {df['outage_label'].mean() * 100:.1f}%")
+
+
+if __name__ == "__main__":
+    main()

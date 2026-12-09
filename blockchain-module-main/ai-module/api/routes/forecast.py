@@ -143,9 +143,13 @@ def get_forecast():
                   1 if month in [3, 4, 5] else
                   2 if month in [6, 7, 8] else 3)
 
+        # Same demand curve the training data follows (heat raises it,
+        # weekends lower it); a fixed 15000 here made every day look alike.
+        demand_estimate = 15000.0 + (temp - 20) * 200 - (800 if date.weekday() >= 5 else 0)
+
         features = np.array([[
             temp, humidity, wind, rainfall,
-            grid_load, 15000.0, prev_outage, 0,
+            grid_load, demand_estimate, prev_outage, 0,
             date.weekday(), month, season]])
 
         if MODEL_LOADED:
@@ -175,6 +179,7 @@ def get_forecast():
     return {
         "generated_at":   datetime.utcnow().isoformat(),
         "weather_source": "OpenWeatherMap (Islamabad)" if using_live else "Seasonal defaults (no API key)",
+        "model":          "XGBoost (trained)" if MODEL_LOADED else "Fallback formula (model files missing)",
         "forecast":       forecast
     }
 

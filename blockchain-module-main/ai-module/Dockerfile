@@ -38,6 +38,13 @@ RUN pip install --no-index --find-links=/wheels -r requirements.txt \
 
 COPY . .
 
+# Train the outage + demand forecast models into models/saved/ (the .pkl
+# files are gitignored). Seeded synthetic data, so every build produces the
+# same models, made with the exact xgboost/scikit-learn versions that serve
+# them. Takes a few seconds. The build fails if training fails.
+RUN python data/generate_sample.py && python models/train.py > /tmp/train.log \
+ && tail -n 15 /tmp/train.log && test -f models/saved/outage_model.pkl
+
 RUN useradd --create-home appuser && chown -R appuser /app
 USER appuser
 

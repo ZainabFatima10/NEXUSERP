@@ -10,3 +10,4 @@ tests
 uvicorn.log
 data/raw
 data/processed
+models/saved

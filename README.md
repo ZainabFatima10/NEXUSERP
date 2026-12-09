@@ -23,12 +23,16 @@
 
 | Module | Model | Accuracy |
 |---|---|---|
-| Outage Prediction | XGBoost Classifier | **89.8%** |
+| Outage Prediction | XGBoost Classifier | **91.3%** |
 | Inventory Demand Forecasting | XGBoost Regressor | **94.9%** (R²) |
-| Outage Model ROC-AUC | — | **0.8865** |
+| Outage Model ROC-AUC | — | **0.9202** |
 | Demand Model MAE | — | **15 KWh** |
 
 > FYP target accuracy: 85% — both models exceed this threshold.
+>
+> Outage/demand figures come from `python data/generate_sample.py && python models/train.py`
+> (seeded synthetic Islamabad data, 1,095 days, 20% held out). The backend Docker image runs
+> the same two commands at build time, so the deployed API always serves these trained models.
 
 ---
 

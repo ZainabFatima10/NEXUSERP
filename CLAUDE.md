@@ -38,7 +38,8 @@ NEXUSERP/
 │   │   ├── vendor_payment_accounts.py, pk_banks.py   # verified payout accounts (step M), bank/wallet lists
 │   │   ├── taxonomy.py, stt_service.py, tts_service.py, llm_service.py,
 │   │   │   vema_orchestrator.py, reminder_scheduler.py, complaints.py
-│   │   ├── models/                # XGBoost training scripts + models/saved/*.pkl (gitignored)
+│   │   ├── models/                # XGBoost training scripts + models/saved/*.pkl (gitignored,
+│   │   │                           #   trained inside the Docker image at build time)
 │   │   └── api/routes/            # forecast.py, predict.py (Module 1, outage/demand ML)
 │   ├── hardhat/                   # ShipmentEscrow.sol + Hardhat 2.x project (Phase 2) —
 │   │                               #   separate Node/npm project, not part of ai-module
