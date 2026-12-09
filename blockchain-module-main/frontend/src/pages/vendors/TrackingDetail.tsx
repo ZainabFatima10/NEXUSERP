@@ -229,6 +229,9 @@ const TrackingDetail = () => {
   const narrative = paymentNarrative(order, settlementHours);
   const IN_FLIGHT = ["Preparing", "Dispatched", "InTransit", "OutForDelivery"];
   const isOrderer = order.is_orderer;
+  // Admins can confirm arrival, approve or dispute for the orderer.
+  const canAct = order.can_act ?? isOrderer;
+  const onBehalf = canAct && !isOrderer;
   const isAdmin = user?.role === "admin";
 
   const run = async (fn: () => Promise<{ message: string }>) => {
@@ -359,8 +362,8 @@ const TrackingDetail = () => {
         </div>
       </div>
 
-      {/* Action panel — orderer only */}
-      {isOrderer && order.status === "PENDING_VENDOR" && (
+      {/* Action panel — the orderer, or an admin acting for them */}
+      {canAct && order.status === "PENDING_VENDOR" && (
         <div className="glass-card p-5 space-y-3">
           <p className="text-sm text-muted-foreground">
             Waiting for {order.vendor_name} to respond (expires {new Date(order.expires_at).toLocaleString()}).
@@ -395,18 +398,20 @@ const TrackingDetail = () => {
         </div>
       )}
 
-      {isOrderer && order.status === "ACCEPTED" && (order.contract_status === "OutForDelivery" || order.contract_status === "InTransit") && (
+      {canAct && order.status === "ACCEPTED" && (order.contract_status === "OutForDelivery" || order.contract_status === "InTransit") && (
         <div className="glass-card p-5">
           <p className="text-sm text-muted-foreground mb-3">Shipment arrived?</p>
+          {onBehalf && <p className="text-xs text-muted-foreground mb-3">You're confirming on behalf of the person who placed this order. The order history records it under your name.</p>}
           <button onClick={() => run(() => confirmArrival(order.id))} disabled={acting} className="flex items-center gap-1.5 text-sm font-semibold px-5 py-2.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
             {acting && <Loader2 size={14} className="animate-spin" />} Confirm Arrival
           </button>
         </div>
       )}
 
-      {isOrderer && order.status === "ACCEPTED" && order.contract_status === "Arrived" && (
+      {canAct && order.status === "ACCEPTED" && order.contract_status === "Arrived" && (
         <div className="glass-card p-5 space-y-3">
           <p className="text-sm text-muted-foreground">Inspect the delivery, then approve receipt or raise a dispute.</p>
+          {onBehalf && <p className="text-xs text-muted-foreground">You're acting on behalf of the person who placed this order. The order history records it under your name.</p>}
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={checklistConfirmed} onChange={(e) => setChecklistConfirmed(e.target.checked)} />
             I have verified items and quantities against this order

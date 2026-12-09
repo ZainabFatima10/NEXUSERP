@@ -1481,6 +1481,8 @@ export interface TrackingDetail {
     dispute_resolution: string | null;
     cancellation_reason: string | null;
     is_orderer: boolean;
+    /** The orderer, or an admin acting for them. */
+    can_act?: boolean;
   };
   items: TrackingOrderItem[];
   shipment: PublicShipment | null;

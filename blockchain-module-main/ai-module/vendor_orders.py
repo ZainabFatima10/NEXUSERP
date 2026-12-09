@@ -682,9 +682,15 @@ def _is_order_owner(order: dict, user: dict) -> bool:
     return str(order["orderer_user_id"]) == str(user["id"])
 
 
+def _can_act_as_orderer(order: dict, user: dict) -> bool:
+    """The orderer, or an admin acting for them (e.g. the orderer is away
+    when the delivery shows up). Every action still records who did it."""
+    return _is_order_owner(order, user) or user.get("role") == ROLE_ADMIN
+
+
 def _require_orderer(order: dict, user: dict):
-    if not _is_order_owner(order, user):
-        raise HTTPException(403, "Only the orderer who placed this order can perform this action")
+    if not _can_act_as_orderer(order, user):
+        raise HTTPException(403, "Only the orderer who placed this order, or an admin, can perform this action")
 
 
 @router.post("/api/shipments/{order_id}/confirm-arrival")
@@ -926,7 +932,8 @@ def list_tracking(
     for r in rows:
         row = dict(r)
         shipment = {"status": row.get("shipment_status"), "carrier": row.get("carrier"), "tracking_no": row.get("tracking_no"), "eta": row.get("eta")}
-        row["action_needed"] = _action_needed(row)
+        # Only flag what this user can actually do (the orderer, or an admin).
+        row["action_needed"] = _action_needed(row) if _can_act_as_orderer(row, user) else None
         row["delayed"] = _is_delayed(row, shipment if row.get("shipment_status") else None)
         out.append(row)
 
@@ -943,7 +950,7 @@ def tracking_summary(scope: str = Query("mine"), user: dict = Depends(get_curren
 
     rows = db.execute(
         text(f"""
-            SELECT o.id, o.status, o.contract_status, s.eta
+            SELECT o.id, o.status, o.contract_status, o.orderer_user_id, s.eta
             FROM vendor_orders o LEFT JOIN shipments s ON s.order_id = o.id
             {filters}
         """),
@@ -964,7 +971,7 @@ def tracking_summary(scope: str = Query("mine"), user: dict = Depends(get_curren
             counts["completed"] += 1
         elif row["status"] == "ACCEPTED":
             counts["in_progress"] += 1
-            if _action_needed(row):
+            if _action_needed(row) and _can_act_as_orderer(row, user):
                 counts["action_needed"] += 1
             if _is_delayed(row, {"eta": row["eta"]} if row["eta"] else None):
                 counts["delayed"] += 1
@@ -996,7 +1003,8 @@ def tracking_detail(order_id: str, user: dict = Depends(get_current_user), db: S
 
     return {
         "order": {**order, "action_needed": _action_needed(order), "delayed": _is_delayed(order, shipment),
-                   "is_orderer": _is_order_owner(order, user)},
+                   "is_orderer": _is_order_owner(order, user),
+                   "can_act": _can_act_as_orderer(order, user)},
         "items": items,
         "shipment": shipment,
         "events": events,
