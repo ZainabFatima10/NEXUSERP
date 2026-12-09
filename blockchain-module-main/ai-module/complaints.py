@@ -51,6 +51,8 @@ async def transcribe_voice_complaint(audio: UploadFile = File(...)):
     """
     audio_bytes = await audio.read()
     transcript = stt_service.transcribe(audio_bytes, audio.filename or "audio.webm")
+    if transcript.get("failed"):
+        raise HTTPException(503, "Voice transcription is temporarily unavailable — please try again or type your complaint.")
     if not transcript["text"]:
         raise HTTPException(400, "Could not extract any speech from the audio — please try again.")
     return {

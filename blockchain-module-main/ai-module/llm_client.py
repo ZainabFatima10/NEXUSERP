@@ -36,6 +36,51 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 # stops working, GET /v1beta/models?key=... to see what's current.
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
 GEMINI_URL_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# Tried in order after GEMINI_MODEL when a model is rate-limited (429 — each
+# model has its own free-tier quota), retired (404) or overloaded (5xx).
+GEMINI_FALLBACK_MODELS = [
+    m.strip() for m in os.getenv(
+        "GEMINI_FALLBACK_MODELS", "gemini-2.5-flash,gemini-flash-lite-latest,gemini-flash-latest"
+    ).split(",") if m.strip()
+]
+_RETRYABLE_STATUS = {404, 429, 500, 502, 503, 504}
+_preferred_model: Optional[str] = None   # last model that answered — tried first next time
+gemini_last_status: dict = {}            # for GET /api/admin/llm-health (never holds the key)
+
+
+def gemini_generate(body: dict, timeout: float = 20.0) -> Optional[dict]:
+    """POST a generateContent body, falling back across models. Returns the
+    response JSON, or None if every model failed (never raises)."""
+    global _preferred_model
+    if not GEMINI_API_KEY:
+        return None
+    models = [GEMINI_MODEL] + [m for m in GEMINI_FALLBACK_MODELS if m != GEMINI_MODEL]
+    if _preferred_model in models:
+        models.remove(_preferred_model)
+        models.insert(0, _preferred_model)
+    errors = []
+    for model in models:
+        try:
+            resp = httpx.post(
+                GEMINI_URL_TEMPLATE.format(model=model),
+                headers={"x-goog-api-key": GEMINI_API_KEY},  # header, not URL: errors print the URL
+                json=body, timeout=timeout,
+            )
+        except Exception as e:
+            errors.append({"model": model, "status": None, "error": type(e).__name__})
+            continue
+        if resp.status_code == 200:
+            _preferred_model = model
+            gemini_last_status.clear()
+            gemini_last_status.update({"ok": True, "model": model, "failed_first": errors})
+            return resp.json()
+        errors.append({"model": model, "status": resp.status_code, "error": resp.text[:300]})
+        if resp.status_code not in _RETRYABLE_STATUS:
+            break
+    print(f"[WARN] Gemini call failed on every model: {[(e['model'], e['status']) for e in errors]}")
+    gemini_last_status.clear()
+    gemini_last_status.update({"ok": False, "errors": errors})
+    return None
 
 MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY", "")
 MISTRAL_MODEL = os.getenv("MISTRAL_MODEL", "mistral-small-latest")
@@ -48,28 +93,17 @@ if PROVIDER == "none":
 
 
 def _gemini_call(system_prompt: str, user_message: str, temperature: float, json_mode: bool) -> Optional[str]:
+    generation_config = {"temperature": temperature}
+    if json_mode:
+        generation_config["responseMimeType"] = "application/json"
+    data = gemini_generate({
+        "contents": [{"role": "user", "parts": [{"text": user_message}]}],
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "generationConfig": generation_config,
+    }, timeout=20.0)
     try:
-        url = GEMINI_URL_TEMPLATE.format(model=GEMINI_MODEL)
-        generation_config = {"temperature": temperature}
-        if json_mode:
-            generation_config["responseMimeType"] = "application/json"
-        resp = httpx.post(
-            url,
-            headers={"x-goog-api-key": GEMINI_API_KEY},  # header, not URL: errors print the URL
-            json={
-                "contents": [{"role": "user", "parts": [{"text": user_message}]}],
-                "systemInstruction": {"parts": [{"text": system_prompt}]},
-                "generationConfig": generation_config,
-            },
-            timeout=20.0,
-        )
-        resp.raise_for_status()
-        candidates = resp.json().get("candidates", [])
-        if not candidates:
-            return None
-        return candidates[0]["content"]["parts"][0]["text"].strip()
-    except Exception as e:
-        print(f"[WARN] Gemini call failed ({e})")
+        return data["candidates"][0]["content"]["parts"][0]["text"].strip() if data else None
+    except (KeyError, IndexError, TypeError):
         return None
 
 

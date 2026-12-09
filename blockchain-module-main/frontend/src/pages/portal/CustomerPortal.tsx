@@ -141,6 +141,36 @@ function playBeep() {
 // Picked randomly each time so VEMA doesn't repeat the exact same line on
 // every call/turn — purely cosmetic variety, no LLM round-trip needed for
 // these structural moments (keeps call latency low and never fails).
+// Browser speech recognition (Chrome/Edge/Safari) — the fallback when the
+// server's speech-to-text is unavailable, so a voice call keeps working.
+type BrowserRecognition = {
+  lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void; stop(): void; abort(): void;
+};
+function getBrowserRecognition(): (new () => BrowserRecognition) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: new () => BrowserRecognition; webkitSpeechRecognition?: new () => BrowserRecognition;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
+
+// A specific, actionable message for whatever stopped the voice call —
+// a real permission problem is only one of the possible causes.
+function voiceErrorTitle(err: unknown): string {
+  const name = (err as { name?: string } | null)?.name;
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Microphone access is blocked for this site. Allow it in your browser's site settings, then try again.";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone was found on this device.";
+  if (name === "NotReadableError") return "Your microphone is in use by another app. Close it and try again.";
+  const status = (err as { status?: number } | null)?.status;
+  if (status === 401) return "Your session has expired. Please sign in again.";
+  return (err as Error | null)?.message || "Voice is unavailable right now. Please type your complaint instead.";
+}
+
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -250,6 +280,8 @@ const CustomerPortal = () => {
   const autoStopTimerRef = useRef<number | null>(null);
   const vadFrameRef = useRef<number | null>(null);
   const callTokenRef = useRef(0); // bumped to invalidate any in-flight call loop
+  const browserRecRef = useRef<BrowserRecognition | null>(null);
+  const useBrowserSttRef = useRef(false); // switched on if server speech-to-text fails mid-call
   const scrollRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<HTMLTextAreaElement>(null);
 
@@ -369,12 +401,83 @@ const CustomerPortal = () => {
       });
     });
 
+  // Listens through the browser's own speech recognition (no upload).
+  const listenWithBrowser = (maxMs: number): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const Ctor = getBrowserRecognition();
+      if (!Ctor) { reject(new Error("Voice is unavailable right now. Please type your complaint instead.")); return; }
+      const rec = new Ctor();
+      rec.lang = "en-US";
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      let text = "";
+      let settled = false;
+      const timer = window.setTimeout(() => { try { rec.stop(); } catch { /* already stopped */ } }, maxMs);
+      const finish = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        browserRecRef.current = null;
+        setRecording(false);
+        fn();
+      };
+      rec.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) text += e.results[i][0].transcript + " ";
+        }
+      };
+      rec.onerror = (e) => {
+        if (e.error === "no-speech" || e.error === "aborted") return; // onend resolves with what was heard
+        const name = e.error === "not-allowed" || e.error === "service-not-allowed" ? "NotAllowedError" : "BrowserSpeechError";
+        finish(() => reject(Object.assign(new Error("Voice recognition failed. Please try again or type your complaint."), { name })));
+      };
+      rec.onend = () => finish(() => resolve(text.trim()));
+      browserRecRef.current = rec;
+      setRecording(true);
+      try {
+        rec.start();
+      } catch (err) {
+        finish(() => reject(err));
+      }
+    });
+
+  // One spoken turn -> text. Server speech-to-text first. If that service is
+  // down, the rest of the call switches to the browser's recognizer and ""
+  // is returned so the caller asks the customer to repeat. Only real
+  // microphone problems (and an expired session) are thrown.
+  const captureSpeech = async (maxMs: number, isCurrent: () => boolean): Promise<string> => {
+    if (useBrowserSttRef.current) return listenWithBrowser(maxMs);
+    const blob = await recordOnce(maxMs);
+    if (!isCurrent()) return "";
+    setTranscribing(true);
+    try {
+      const res = await transcribeVoiceComplaint(blob);
+      return res.transcript.trim();
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 400) return ""; // the clip had no intelligible speech
+      if (status === 401 || status === 403) throw err;
+      if (getBrowserRecognition()) {
+        useBrowserSttRef.current = true;
+        return "";
+      }
+      throw err;
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
   // Stops whatever the call loop is mid-way through, without narrating it.
   function cancelActiveCallLoop() {
     callTokenRef.current += 1;
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     if (mediaRecorderRef.current?.state === "recording") {
       try { mediaRecorderRef.current.stop(); } catch { /* already stopped */ }
+    }
+    if (browserRecRef.current) {
+      try { browserRecRef.current.abort(); } catch { /* already stopped */ }
+      browserRecRef.current = null;
     }
     if (autoStopTimerRef.current) { window.clearTimeout(autoStopTimerRef.current); autoStopTimerRef.current = null; }
     setSpeaking(false);
@@ -434,13 +537,9 @@ const CustomerPortal = () => {
       playBeep();
       let transcript = "";
       try {
-        const blob = await recordOnce(20000);
-        if (!isCurrent()) return;
-        setTranscribing(true);
-        const res = await transcribeVoiceComplaint(blob);
-        transcript = res.transcript.trim();
-      } catch {
-        if (isCurrent()) toast({ title: "Microphone access denied or unavailable", variant: "destructive" });
+        transcript = await captureSpeech(20000, isCurrent);
+      } catch (err) {
+        if (isCurrent()) toast({ title: voiceErrorTitle(err), variant: "destructive" });
         setTranscribing(false);
         if (isCurrent()) setCallActive(false);
         return;
@@ -507,11 +606,7 @@ const CustomerPortal = () => {
           playBeep();
           let followupAnswer = "";
           try {
-            const blobF = await recordOnce(8000);
-            if (!isCurrent()) return;
-            setTranscribing(true);
-            const resF = await transcribeVoiceComplaint(blobF);
-            followupAnswer = resF.transcript.trim();
+            followupAnswer = await captureSpeech(8000, isCurrent);
           } catch {
             followupAnswer = "";
           } finally {
@@ -542,11 +637,7 @@ const CustomerPortal = () => {
         playBeep();
         let reply = "";
         try {
-          const blob2 = await recordOnce(6000);
-          if (!isCurrent()) return;
-          setTranscribing(true);
-          const res2 = await transcribeVoiceComplaint(blob2);
-          reply = res2.transcript.trim();
+          reply = await captureSpeech(6000, isCurrent);
         } catch {
           reply = "";
         } finally {
@@ -607,11 +698,7 @@ const CustomerPortal = () => {
       playBeep();
       let more = "";
       try {
-        const blob3 = await recordOnce(5000);
-        if (!isCurrent()) return;
-        setTranscribing(true);
-        const res3 = await transcribeVoiceComplaint(blob3);
-        more = res3.transcript.trim();
+        more = await captureSpeech(5000, isCurrent);
       } catch {
         more = "";
       } finally {

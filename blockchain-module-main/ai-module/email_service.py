@@ -21,11 +21,12 @@ SMTP_USER     = os.getenv("SMTP_USER", "")           # your Gmail
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")       # App password
 FROM_NAME     = os.getenv("FROM_NAME", "NEXUS ERP — PowerGrid Optimizer")
 BASE_URL      = os.getenv("BASE_URL", "http://localhost:8000")
-# Demo switch: when set, every email meant for a vendor (orders, reorders,
-# cancellations, disputes, payouts, onboarding) goes to this one address
-# instead of the vendor's real one. Staff/customer emails are unaffected.
-# Leave unset in normal use — vendors' stored emails are never changed.
-VENDOR_EMAIL_OVERRIDE = os.getenv("VENDOR_EMAIL_OVERRIDE", "").strip()
+# Every email meant for a vendor (orders, reorders, cancellations, disputes,
+# payouts, onboarding, and the n8n vendor workflows) goes to this one inbox
+# instead of the vendor's own address. Staff/customer emails are unaffected
+# and vendors' stored emails are never changed. Set VENDOR_EMAIL_OVERRIDE to
+# another address to redirect, or to an empty value to email vendors directly.
+VENDOR_EMAIL_OVERRIDE = os.getenv("VENDOR_EMAIL_OVERRIDE", "ayeshat157@gmail.com").strip()
 
 
 def generate_confirm_token() -> str:

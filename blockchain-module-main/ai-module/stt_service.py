@@ -110,31 +110,25 @@ def _transcribe_with_gemini(audio_bytes: bytes, filename_hint: str) -> dict:
     """Gemini speech-to-text. Returns the same dict shape as transcribe();
     never raises (a failed call returns empty text, which the route turns
     into a 'please try again')."""
-    from llm_client import GEMINI_API_KEY, GEMINI_MODEL, GEMINI_URL_TEMPLATE
+    from llm_client import gemini_generate
     suffix = os.path.splitext(filename_hint)[1].lower() or ".wav"
     mime = _AUDIO_MIME.get(suffix, "audio/wav")
+    data = gemini_generate({
+        "contents": [{"role": "user", "parts": [
+            {"text": _GEMINI_STT_PROMPT},
+            {"inline_data": {"mime_type": mime,
+                             "data": base64.b64encode(audio_bytes).decode("ascii")}},
+        ]}],
+        "generationConfig": {"temperature": 0.0},
+    }, timeout=60.0)
     try:
-        resp = httpx.post(
-            GEMINI_URL_TEMPLATE.format(model=GEMINI_MODEL),
-            headers={"x-goog-api-key": GEMINI_API_KEY},  # header, not URL: errors print the URL
-            json={
-                "contents": [{"role": "user", "parts": [
-                    {"text": _GEMINI_STT_PROMPT},
-                    {"inline_data": {"mime_type": mime,
-                                     "data": base64.b64encode(audio_bytes).decode("ascii")}},
-                ]}],
-                "generationConfig": {"temperature": 0.0},
-            },
-            timeout=60.0,
-        )
-        resp.raise_for_status()
-        candidates = resp.json().get("candidates", [])
+        candidates = (data or {}).get("candidates", [])
         parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
         text = "".join(p.get("text", "") for p in parts).strip()
-    except Exception as e:
-        print(f"[WARN] Gemini STT failed ({e})")
+    except (AttributeError, IndexError, TypeError):
         text = ""
-    return {"text": text, "engine": "gemini", "language": None}
+    # failed=True: the speech service itself failed (vs. a clip with no speech)
+    return {"text": text, "engine": "gemini", "language": None, "failed": data is None}
 
 
 def _gemini_available() -> bool:

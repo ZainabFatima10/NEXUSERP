@@ -5,7 +5,7 @@ Merges Module 1 (outage prediction) with Module 2 (blockchain procurement).
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 
@@ -111,6 +111,22 @@ def on_startup():
 @app.on_event("shutdown")
 def on_shutdown():
     stop_scheduler()
+
+
+@app.get("/api/admin/llm-health")
+def llm_health(_user: dict = Depends(__import__("rbac").require_role("admin"))):
+    """Admin-only: makes one tiny LLM call and reports which Gemini model
+    answered, or each model's error (status + Google's message, never the key)."""
+    import llm_client
+    reply = llm_client.chat_text("Reply with the single word OK.", "ping", 0.0)
+    return {
+        "provider": llm_client.PROVIDER,
+        "configured_model": llm_client.GEMINI_MODEL,
+        "fallback_models": llm_client.GEMINI_FALLBACK_MODELS,
+        "working_model": llm_client._preferred_model,
+        "test_reply": reply,
+        "last_call": llm_client.gemini_last_status,
+    }
 
 
 @app.get("/health")

@@ -686,7 +686,8 @@ export const transcribeVoiceComplaint = async (audioBlob: Blob) => {
   });
   if (!res.ok) {
     const error = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(error.detail || `API error ${res.status}`);
+    // status lets the caller tell "no speech heard" (400) from "service down" (5xx)
+    throw Object.assign(new Error(error.detail || `API error ${res.status}`), { status: res.status });
   }
   return res.json() as Promise<{ transcript: string; transcription_engine: string }>;
 };
