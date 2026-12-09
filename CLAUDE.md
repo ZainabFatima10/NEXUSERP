@@ -107,7 +107,8 @@ migration must be idempotent and safe to re-run. Patterns already in use:
 (`sql.split(";")`) — **never put a literal `;` inside a SQL comment**, it
 will be treated as a statement boundary and crash the next startup.
 
-Next new migration should be `020_*.sql`.
+Next new migration should be `021_*.sql` (`020` seeds the starter vendor
+catalogue, idempotently).
 
 ## Known gotchas (found via live-testing against a real Postgres instance — worth re-checking if you touch nearby code)
 
@@ -125,8 +126,9 @@ Next new migration should be `020_*.sql`.
 3. Stock labels (Critical < 21%, Low 21–35%, OK >= 36% of `min_threshold`)
    live in **one place per side**: `ai-module/stock_thresholds.py` and
    `frontend/src/lib/stockThresholds.ts` (migration 019 holds the SQL copy).
-   On startup, `inventory_v2.reorder_critical_items_on_startup()` reorders
-   every Critical item without an open order (never blocks boot).
+   On startup, every 30 minutes, and when an admin or procurement manager
+   logs in (`auth._reorder_check_on_login`), `inventory_v2.reorder_critical_items()`
+   reorders every Critical item without an open order (never blocks boot).
    `inventory_v2.run_inventory_check()`'s trigger-priority ordering matters:
    the Critical check must come **before** the
    demand-vs-stock heuristic check, or the heuristic (which fires for
