@@ -21,3 +21,5 @@ ai-module/data/inventory/current_orders.json
 node_modules/
 dist/
 .DS_Store
+.neon
+.env.local

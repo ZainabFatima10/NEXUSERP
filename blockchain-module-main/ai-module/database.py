@@ -17,17 +17,50 @@ DB_NAME     = os.getenv("DB_NAME", "nexus_erp")
 DB_USER     = os.getenv("DB_USER", "nexus_user")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "nexus_pass")
 
-DATABASE_URL = (
-    f"postgresql+pg8000://{DB_USER}:{DB_PASSWORD}"
-    f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-)
+# SSL modes that mean "encrypt the connection" in libpq terms.
+_SSL_MODES = {"require", "verify-ca", "verify-full"}
+
+
+def _build_url_and_args():
+    """
+    Hosted Postgres (Neon, Supabase, Render) hands out one connection string,
+    e.g. postgresql://user:pass@host/db?sslmode=require. When DATABASE_URL is
+    set it wins over the DB_* variables. pg8000 doesn't understand libpq query
+    options like sslmode/channel_binding, so they're stripped here and turned
+    into an ssl_context instead. DB_SSLMODE=require does the same for DB_*.
+    """
+    from sqlalchemy.engine import make_url
+
+    raw = os.getenv("DATABASE_URL", "").strip()
+    if raw:
+        url = make_url(raw).set(drivername="postgresql+pg8000")
+        sslmode = (url.query.get("sslmode") or os.getenv("DB_SSLMODE", "")).lower()
+        url = url.set(query={})
+    else:
+        url = make_url(
+            f"postgresql+pg8000://{DB_USER}:{DB_PASSWORD}"
+            f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+        )
+        sslmode = os.getenv("DB_SSLMODE", "").lower()
+
+    connect_args = {}
+    if sslmode in _SSL_MODES:
+        import ssl
+        connect_args["ssl_context"] = ssl.create_default_context()
+    return url, connect_args
+
+
+DATABASE_URL, _CONNECT_ARGS = _build_url_and_args()
 
 engine = create_engine(
     DATABASE_URL,
     poolclass=QueuePool,
-    pool_size=10,
-    max_overflow=20,
+    # Free hosted tiers cap connections; override with DB_POOL_SIZE/DB_MAX_OVERFLOW.
+    pool_size=int(os.getenv("DB_POOL_SIZE", "10")),
+    max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "20")),
     pool_pre_ping=True,         # reconnect on stale connections
+    pool_recycle=300,           # hosted Postgres drops idle connections
+    connect_args=_CONNECT_ARGS,
     echo=False,
 )
 

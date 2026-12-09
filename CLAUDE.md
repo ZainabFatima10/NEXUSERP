@@ -202,6 +202,8 @@ npx hardhat run scripts/deploy.js --network localhost
 | Customer-facing voice/chat portal | `CUSTOMER_PORTAL_WIRING.md` |
 | Frontend routes, pages, design system tokens | `blockchain-module-main/frontend/FRONTEND.md` |
 | Model performance, business rules, setup, test checklist | `README.md` |
+| Free-tier deployment (Neon + Render), CD job, production env vars | `DEPLOYMENT.md` |
+| CI jobs, failure emails | `.github/CI.md` |
 
 ## Testing changes
 

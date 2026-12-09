@@ -1,0 +1,93 @@
+# Render Blueprint: NEXUS ERP on Render's free tier.
+# Dashboard -> New -> Blueprint -> pick this repo. See DEPLOYMENT.md.
+#
+# autoDeploy is off on purpose: GitHub Actions (.github/workflows/ci.yml,
+# `deploy` job) triggers each service's Deploy Hook only after the frontend,
+# contracts and backend CI jobs pass on main. That's the CD half of CI/CD.
+#
+# Values marked `sync: false` are asked for once when the Blueprint is
+# created (secrets and URLs that differ per deployment).
+
+services:
+  # ── Backend: FastAPI (Docker) ─────────────────────────────────────────────
+  - type: web
+    name: nexus-erp-api
+    runtime: docker
+    plan: free
+    region: singapore            # closest Render region to Pakistan
+    rootDir: blockchain-module-main/ai-module
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      # Neon connection string (Dashboard -> Connect), e.g.
+      # postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # Neon's free tier allows few connections; keep the pool small.
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: DB_MAX_OVERFLOW
+        value: "2"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      # Replaces the public dev password (nexus2026) of admin@, cr@ and
+      # procurement@nexus.pk on every boot. Required on a public URL.
+      - key: SEED_ACCOUNT_PASSWORD
+        sync: false
+      - key: JWT_EXPIRE_MINUTES
+        value: "1440"
+      # Public URL of this API, e.g. https://nexus-erp-api.onrender.com
+      - key: BASE_URL
+        sync: false
+      # Public URL of the static site below, e.g. https://nexus-erp.onrender.com
+      - key: FRONTEND_URL
+        sync: false
+      # Fernet keys. MUST be set and never changed, or encrypted wallets and
+      # payout accounts become unreadable after a restart. Generate with:
+      # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+      - key: WALLET_ENCRYPTION_KEY
+        sync: false
+      - key: VENDOR_PAYOUT_ENCRYPTION_KEY
+        sync: false
+      - key: VENDOR_PAYOUT_HASH_KEY
+        generateValue: true
+      - key: PAYMENT_PROVIDER
+        value: mock
+      # Optional integrations: leave blank and each falls back to dev mode.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+
+  # ── Frontend: React + Vite (static site, free, never sleeps) ──────────────
+  - type: web
+    name: nexus-erp
+    runtime: static
+    rootDir: blockchain-module-main/frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: false
+    envVars:
+      # Baked into the bundle at build time: the backend's public URL,
+      # e.g. https://nexus-erp-api.onrender.com (no trailing slash).
+      - key: VITE_API_URL
+        sync: false
+      - key: NODE_VERSION
+        value: "20"
+    routes:
+      # React Router: serve index.html for every client-side route.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

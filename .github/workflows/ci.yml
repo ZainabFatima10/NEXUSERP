@@ -9,6 +9,9 @@ name: CI
 #   backend    compile check, pytest suite, boot against Postgres, API smoke test
 # Non-critical job (advisory):
 #   audit      npm audit of frontend dependencies (high severity and above)
+# CD (push to main or manual run, after the three critical jobs pass):
+#   deploy     triggers Render deploy hooks, waits until /health reports the
+#              new commit (see DEPLOYMENT.md)
 #
 # Email (see .github/scripts/notify.py and .github/CI.md):
 #   any failure       -> the address in the MAIL_USERNAME secret
@@ -140,10 +143,45 @@ jobs:
       - name: npm audit (production dependencies, high and above)
         run: npm audit --omit=dev --audit-level=high
 
+  # ── CD ──────────────────────────────────────────────────────────────────────
+  # Deploys to Render only when every critical job passed, only from main, and
+  # only for a push or a manual run (never the daily scheduled run). `audit` is
+  # advisory, so it doesn't block a deploy. See DEPLOYMENT.md.
+  deploy:
+    name: Deploy to Render
+    runs-on: ubuntu-latest
+    needs: [frontend, contracts, backend]
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'schedule' }}
+    environment:
+      name: production
+      url: ${{ vars.FRONTEND_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Render deploys
+        env:
+          BACKEND_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+          FRONTEND_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$BACKEND_HOOK" ] || [ -z "$FRONTEND_HOOK" ]; then
+            echo "::warning::RENDER_*_DEPLOY_HOOK secrets are not set; skipping deploy. See DEPLOYMENT.md."
+            exit 0
+          fi
+          # ?ref pins the deploy to exactly the commit CI just tested.
+          curl -fsS -X POST "${BACKEND_HOOK}&ref=${GITHUB_SHA}"  > /dev/null && echo "Backend deploy triggered"
+          curl -fsS -X POST "${FRONTEND_HOOK}&ref=${GITHUB_SHA}" > /dev/null && echo "Frontend deploy triggered"
+      - name: Wait for the new backend to go live
+        if: ${{ vars.BACKEND_URL != '' }}
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: python .github/scripts/wait_for_deploy.py "$BACKEND_URL" "$GITHUB_SHA"
+
   notify:
     name: Email on failure
     runs-on: ubuntu-latest
-    needs: [frontend, contracts, backend, audit]
+    needs: [frontend, contracts, backend, audit, deploy]
     if: ${{ always() && contains(needs.*.result, 'failure') }}
     steps:
       - uses: actions/checkout@v4
@@ -156,7 +194,7 @@ jobs:
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
           CRITICAL_EMAIL: ${{ secrets.CRITICAL_EMAIL }}
           # job=result pairs; the first three are the critical ones
-          CRITICAL_RESULTS: frontend=${{ needs.frontend.result }},contracts=${{ needs.contracts.result }},backend=${{ needs.backend.result }}
+          CRITICAL_RESULTS: frontend=${{ needs.frontend.result }},contracts=${{ needs.contracts.result }},backend=${{ needs.backend.result }},deploy=${{ needs.deploy.result }}
           OTHER_RESULTS: audit=${{ needs.audit.result }}
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.ref_name }}

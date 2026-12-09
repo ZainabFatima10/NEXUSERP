@@ -12,6 +12,7 @@ The daily run only happens from the default branch (`main`): GitHub ignores sche
 | `contracts` | Yes | `npx hardhat test` (ShipmentEscrow) |
 | `backend` | Yes | Compile check of every `.py` file, boots the API against a fresh Postgres (all migrations), `pytest tests`, then `.github/scripts/smoke_test.py` |
 | `audit` | No | `npm audit` of the frontend's production dependencies, high severity and above |
+| `deploy` | Yes | Only on `main` (push or manual run), after the three critical jobs pass: triggers the Render deploy hooks, then waits until the live `/health` reports the new commit. Setup is in `DEPLOYMENT.md` |
 
 The smoke test logs in as the three seeded accounts, checks that a wrong password and a missing token are
 rejected, reads five protected endpoints as admin, and checks one role restriction. It is read-only apart
@@ -27,7 +28,7 @@ Sent by `.github/scripts/notify.py`, only when a job fails.
 | What failed | Who gets the email |
 |---|---|
 | Only `audit` | The project mailbox (`MAIL_USERNAME`) |
-| `frontend`, `contracts` or `backend` | The project mailbox and `CRITICAL_EMAIL`, subject starts with `[CRITICAL]` |
+| `frontend`, `contracts`, `backend` or `deploy` | The project mailbox and `CRITICAL_EMAIL`, subject starts with `[CRITICAL]` |
 
 A run cancelled by a newer push sends nothing.
 

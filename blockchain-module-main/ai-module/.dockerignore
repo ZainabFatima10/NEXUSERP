@@ -1,0 +1,12 @@
+.env
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+tests
+*.bat
+uvicorn.log
+data/raw
+data/processed

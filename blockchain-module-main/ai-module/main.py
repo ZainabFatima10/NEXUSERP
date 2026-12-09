@@ -59,6 +59,35 @@ app.include_router(payments_router)
 app.include_router(vema_reorder_router)
 
 
+SEEDED_ACCOUNTS = ("admin@nexus.pk", "cr@nexus.pk", "procurement@nexus.pk")
+
+
+def _apply_seed_password_override():
+    """
+    The seeded staff accounts ship with the public dev password, and
+    migration 002 resets cr@/procurement@ back to it on every startup. On a
+    public deployment set SEED_ACCOUNT_PASSWORD: this runs after the
+    migrations on every boot, so the override always wins. Unset (local dev,
+    CI) = no-op, the dev password keeps working.
+    """
+    new_password = os.getenv("SEED_ACCOUNT_PASSWORD", "").strip()
+    if not new_password:
+        return
+    try:
+        from sqlalchemy import text
+        from auth import hash_password
+        from database import engine
+        with engine.begin() as conn:
+            for email in SEEDED_ACCOUNTS:
+                conn.execute(
+                    text("UPDATE users SET password_hash = :h WHERE email = :e"),
+                    {"h": hash_password(new_password), "e": email},
+                )
+        print("[OK] Seeded account passwords set from SEED_ACCOUNT_PASSWORD.")
+    except Exception as e:
+        print(f"[ERROR] Could not apply SEED_ACCOUNT_PASSWORD: {e}")
+
+
 @app.on_event("startup")
 def on_startup():
     """Apply schema migrations on every startup (idempotent)."""
@@ -67,6 +96,7 @@ def on_startup():
         print("[OK] DB schema verified.")
     except Exception as e:
         print(f"[WARN] Schema migration warning: {e}")
+    _apply_seed_password_override()
     start_scheduler()
 
     # Re-order every item currently labelled Critical (skips items that
@@ -91,6 +121,9 @@ def health():
         "module":       "NEXUS ERP",
         "version":      "2.0.0",
         "db_connected": db_ok,
+        # Set by Render at build/run time; the CD job polls this to confirm
+        # the new commit is live. Empty locally and in CI.
+        "commit":       os.getenv("RENDER_GIT_COMMIT", ""),
         "features": [
             "Outage Prediction (XGBoost)",
             "Demand Forecasting (XGBoost)",
