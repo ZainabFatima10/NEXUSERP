@@ -55,7 +55,7 @@ def _gemini_call(system_prompt: str, user_message: str, temperature: float, json
             generation_config["responseMimeType"] = "application/json"
         resp = httpx.post(
             url,
-            params={"key": GEMINI_API_KEY},
+            headers={"x-goog-api-key": GEMINI_API_KEY},  # header, not URL: errors print the URL
             json={
                 "contents": [{"role": "user", "parts": [{"text": user_message}]}],
                 "systemInstruction": {"parts": [{"text": system_prompt}]},

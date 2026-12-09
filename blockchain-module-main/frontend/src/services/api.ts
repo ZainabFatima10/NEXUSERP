@@ -3,6 +3,7 @@
 // src/services/api.ts
 // ─────────────────────────────────────────────────────────────────────────────
 import type { StockStatus } from "@/lib/stockThresholds";
+import { toWav16kMono } from "@/lib/wav";
 
 declare global {
   interface ImportMetaEnv {
@@ -666,8 +667,18 @@ export const submitChatComplaint = (message: string, area?: string) =>
  */
 export const transcribeVoiceComplaint = async (audioBlob: Blob) => {
   const token = typeof window !== "undefined" ? localStorage.getItem("nexus_token") : null;
+  // Upload 16 kHz mono WAV (a format the speech-to-text backend supports in
+  // every browser); fall back to the raw recording if conversion fails.
+  let upload: Blob = audioBlob;
+  let filename = "recording.webm";
+  try {
+    upload = await toWav16kMono(audioBlob);
+    filename = "recording.wav";
+  } catch {
+    /* keep the original recording */
+  }
   const form = new FormData();
-  form.append("audio", audioBlob, "recording.webm");
+  form.append("audio", upload, filename);
   const res = await fetch(`${API_BASE_URL}/api/complaints/voice/transcribe`, {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : {},

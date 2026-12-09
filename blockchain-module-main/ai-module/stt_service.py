@@ -10,7 +10,13 @@ Two local backends are supported, tried in order:
   2. openai-whisper — used only if faster-whisper isn't importable but the
      `whisper` package is. Needs PyTorch + a system ffmpeg binary.
 
-Dev-mode fallback (neither backend available / model weights can't be
+  3. Gemini (cloud) — used when neither Whisper package is installed but
+     GEMINI_API_KEY is set. This is what production uses: the free Render
+     instance has 512 MB RAM and a fraction of a CPU, too little to run
+     Whisper. The Customer Portal uploads 16 kHz mono WAV (converted in the
+     browser), a format Gemini documents support for.
+
+Dev-mode fallback (no backend available / model weights can't be
 fetched): returns a clear placeholder transcript instead of crashing, so
 the rest of the pipeline (classification -> routing -> ticket) stays
 testable — mirrors inventory_v2.py's MODEL_LOADED fallback pattern.
@@ -26,8 +32,11 @@ Decoding is also tuned below: Silero VAD to drop silence/noise, a domain
 initial_prompt to bias toward grid/DISCO vocabulary, and
 condition_on_previous_text=False so short clips don't spiral into repeats.
 """
+import base64
 import os
 import tempfile
+
+import httpx
 
 WHISPER_MODEL_SIZE   = os.getenv("WHISPER_MODEL_SIZE", "small")
 WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
@@ -82,14 +91,70 @@ def _get_model():
     return _model
 
 
+_AUDIO_MIME = {
+    ".wav": "audio/wav", ".mp3": "audio/mp3", ".aiff": "audio/aiff", ".aif": "audio/aiff",
+    ".aac": "audio/aac", ".ogg": "audio/ogg", ".flac": "audio/flac",
+    ".m4a": "audio/aac", ".mp4": "audio/aac", ".webm": "audio/webm",
+}
+
+_GEMINI_STT_PROMPT = (
+    "Transcribe this recording of a customer speaking to an electricity "
+    "company's complaint line. Write exactly what is said, nothing else: no "
+    "quotes, labels, timestamps or commentary. If they speak Urdu, write it "
+    "in Roman Urdu (Latin letters). If there is no intelligible speech, "
+    "return an empty response. " + _DOMAIN_PROMPT
+)
+
+
+def _transcribe_with_gemini(audio_bytes: bytes, filename_hint: str) -> dict:
+    """Gemini speech-to-text. Returns the same dict shape as transcribe();
+    never raises (a failed call returns empty text, which the route turns
+    into a 'please try again')."""
+    from llm_client import GEMINI_API_KEY, GEMINI_MODEL, GEMINI_URL_TEMPLATE
+    suffix = os.path.splitext(filename_hint)[1].lower() or ".wav"
+    mime = _AUDIO_MIME.get(suffix, "audio/wav")
+    try:
+        resp = httpx.post(
+            GEMINI_URL_TEMPLATE.format(model=GEMINI_MODEL),
+            headers={"x-goog-api-key": GEMINI_API_KEY},  # header, not URL: errors print the URL
+            json={
+                "contents": [{"role": "user", "parts": [
+                    {"text": _GEMINI_STT_PROMPT},
+                    {"inline_data": {"mime_type": mime,
+                                     "data": base64.b64encode(audio_bytes).decode("ascii")}},
+                ]}],
+                "generationConfig": {"temperature": 0.0},
+            },
+            timeout=60.0,
+        )
+        resp.raise_for_status()
+        candidates = resp.json().get("candidates", [])
+        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+        text = "".join(p.get("text", "") for p in parts).strip()
+    except Exception as e:
+        print(f"[WARN] Gemini STT failed ({e})")
+        text = ""
+    return {"text": text, "engine": "gemini", "language": None}
+
+
+def _gemini_available() -> bool:
+    try:
+        from llm_client import GEMINI_API_KEY
+        return bool(GEMINI_API_KEY)
+    except Exception:
+        return False
+
+
 def transcribe(audio_bytes: bytes, filename_hint: str = "audio.webm") -> dict:
     """
-    Returns {"text": str, "engine": "faster-whisper"|"whisper"|"unavailable",
+    Returns {"text": str, "engine": "faster-whisper"|"whisper"|"gemini"|"unavailable",
              "language": str|None}.
     Never raises — always returns something the caller can log as a
     complaint_events 'voice_transcript' row.
     """
     model = _get_model()
+    if model is None and _gemini_available():
+        return _transcribe_with_gemini(audio_bytes, filename_hint)
     if model is None:
         return {
             "text": "[Voice transcription unavailable in this environment — "

@@ -71,7 +71,7 @@ def _embed_with_gemini(texts: List[str]) -> List[List[float]]:
     model_path = f"models/{GEMINI_EMBEDDING_MODEL}"
     resp = httpx.post(
         url,
-        params={"key": GEMINI_API_KEY},
+        headers={"x-goog-api-key": GEMINI_API_KEY},  # header, not URL: errors print the URL
         json={"requests": [
             {
                 "model": model_path,
