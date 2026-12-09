@@ -1,5 +1,22 @@
-# NEXUS ERP backend (FastAPI). Built by Render from render.yaml at the repo root
-# (dockerContext = this folder). Works anywhere that sets $PORT, defaults to 8000.
+# NEXUS ERP backend (FastAPI). Built by Render (Root Directory =
+# blockchain-module-main/ai-module). Works anywhere that sets $PORT, defaults to 8000.
+
+# ── Stage 1: build wheels ─────────────────────────────────────────────────────
+# Some dependencies (lru-dict, pulled in by web3 6.x) ship no prebuilt Linux
+# wheel for Python 3.12 and must be compiled, which needs gcc. The compiler
+# stays in this stage and never reaches the final image.
+FROM python:3.12-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends build-essential \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+COPY requirements.txt .
+RUN pip wheel --wheel-dir /wheels -r requirements.txt
+
+# ── Stage 2: runtime ──────────────────────────────────────────────────────────
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -9,13 +26,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # libgomp1: OpenMP runtime xgboost needs at import time on slim images.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libgomp1 curl \
+ && apt-get install -y --no-install-recommends libgomp1 \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
+COPY --from=builder /wheels /wheels
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install --no-index --find-links=/wheels -r requirements.txt \
+ && rm -rf /wheels
 
 COPY . .
 

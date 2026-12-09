@@ -23,3 +23,6 @@ dist/
 .DS_Store
 .neon
 .env.local
+
+# Render env files with real secrets (generated locally, pasted into Render)
+render-*.env
