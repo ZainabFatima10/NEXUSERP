@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { motion, useInView, useMotionValue, useSpring } from "framer-motion";
 
 interface Props {
-  /** Numeric part to count up to, e.g. 89.8 */
+  /** Numeric part to count up to, e.g. 91.3 */
   value: number;
   /** Rendered before the number, e.g. "PKR " */
   prefix?: string;

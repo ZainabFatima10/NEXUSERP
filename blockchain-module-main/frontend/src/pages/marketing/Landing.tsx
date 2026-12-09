@@ -74,7 +74,7 @@ const LIFECYCLE_STEPS = [
 ];
 
 const MODEL_STATS = [
-  { num: 89.8, decimals: 1, suffix: "%", label: "Outage prediction accuracy", sub: "XGBoost Classifier", icon: Target },
+  { num: 91.3, decimals: 1, suffix: "%", label: "Outage prediction accuracy", sub: "XGBoost Classifier", icon: Target },
   { num: 94.9, decimals: 1, suffix: "%", label: "Demand forecasting R²", sub: "XGBoost Regressor", icon: TrendingUp },
   { num: 0.8865, decimals: 4, suffix: "", label: "Outage model ROC-AUC", sub: "vs. 85% FYP target", icon: CheckCircle2 },
 ];
