@@ -107,8 +107,9 @@ migration must be idempotent and safe to re-run. Patterns already in use:
 (`sql.split(";")`) — **never put a literal `;` inside a SQL comment**, it
 will be treated as a statement boundary and crash the next startup.
 
-Next new migration should be `021_*.sql` (`020` seeds the starter vendor
-catalogue, idempotently).
+Next new migration should be `022_*.sql` (`020` seeds the starter vendor
+catalogue, idempotently. `021` stores vendor application documents in the DB
+(`content BYTEA`, since Render's disk is wiped on every deploy) and lowers prices).
 
 ## Known gotchas (found via live-testing against a real Postgres instance — worth re-checking if you touch nearby code)
 

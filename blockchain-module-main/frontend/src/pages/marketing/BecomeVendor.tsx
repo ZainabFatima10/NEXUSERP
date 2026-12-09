@@ -621,7 +621,7 @@ const BecomeVendor = () => {
           {step === 3 && (
             <div className="space-y-4">
               <h2 className="text-lg font-heading font-bold text-foreground mb-1">Documents</h2>
-              <p className="text-sm text-muted-foreground mb-2">PDF, JPG or PNG — max 5 MB each.</p>
+              <p className="text-sm text-muted-foreground mb-2">PDF, image (JPG, PNG, GIF, WEBP), Word, Excel, CSV or text — max 5 MB each.</p>
               {DOC_TYPES.map((dt) => {
                 const existing = documents.find((d) => d.doc_type === dt.value);
                 return (
@@ -641,7 +641,7 @@ const BecomeVendor = () => {
                       )}
                       <label className="text-xs font-medium px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 cursor-pointer text-primary transition-colors">
                         {existing ? "Replace" : "Upload"}
-                        <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={handleDocUpload(dt.value)} />
+                        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt" className="hidden" onChange={handleDocUpload(dt.value)} />
                       </label>
                     </div>
                   </div>
@@ -662,11 +662,11 @@ const BecomeVendor = () => {
 
               <div className="border border-dashed border-border rounded-xl p-5 text-center">
                 <Upload size={22} className="mx-auto text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground mb-2">Drop or choose a .xlsx / .csv catalogue file</p>
+                <p className="text-sm text-muted-foreground mb-2">Drop or choose a .xlsx / .xls / .csv catalogue file</p>
                 <label className="inline-block text-xs font-medium px-4 py-2 rounded-lg bg-muted hover:bg-muted cursor-pointer text-foreground">
                   {parsing ? <Loader2 size={14} className="inline animate-spin mr-1" /> : null}
                   Choose File
-                  <input type="file" accept=".xlsx,.csv" className="hidden" onChange={handleFileUpload} disabled={parsing} />
+                  <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} disabled={parsing} />
                 </label>
               </div>
 

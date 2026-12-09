@@ -1078,6 +1078,45 @@ export const getVendorApplication = (id: string) =>
 export const getVendorApplicationDocumentUrl = (applicationId: string, documentId: string) =>
   `${API_BASE_URL}/api/vendor-applications/${applicationId}/documents/${documentId}`;
 
+/**
+ * Open (PDF, images, text) or download (Office files) a vendor application
+ * document. The endpoint needs the staff login token, which a plain link
+ * can't send, so this fetches it as a blob first. A tab is opened before the
+ * fetch so the browser doesn't treat it as an unrequested pop-up.
+ */
+export const openVendorApplicationDocument = async (
+  applicationId: string, documentId: string, filename: string,
+) => {
+  const token = typeof window !== "undefined" ? localStorage.getItem("nexus_token") : null;
+  const inline = /\.(pdf|jpe?g|png|gif|webp|txt)$/i.test(filename);
+  const tab = inline ? window.open("", "_blank") : null;
+  try {
+    const res = await fetch(getVendorApplicationDocumentUrl(applicationId, documentId), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(error.detail || `Could not open document (${res.status})`);
+    }
+    const url = window.URL.createObjectURL(await res.blob());
+    if (tab) {
+      tab.location.href = url;
+    } else {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    // Long enough for the new tab to load it.
+    setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+};
+
 export const updateVendorApplicationChecklist = (id: string, checklist: Record<string, boolean>) =>
   apiFetch<{ message: string }>(`/api/vendor-applications/${id}/checklist`, {
     method: "POST",

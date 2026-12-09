@@ -18,6 +18,7 @@ VENDOR_ONBOARDING.md). Vendors never get a login — this router covers:
 Does not touch contract_service.py, invoice_service.py, or any ML code.
 """
 import json
+from urllib.parse import quote
 import os
 import re
 import secrets
@@ -54,12 +55,31 @@ VENDOR_DOCS_DIR = os.path.join(os.path.dirname(__file__), "data", "vendor_docume
 os.makedirs(VENDOR_DOCS_DIR, exist_ok=True)
 
 MAX_DOC_BYTES = 5 * 1024 * 1024
+_ZIP = (b"PK\x03\x04",)                       # .docx / .xlsx are ZIP containers
+_OLE = (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",)  # legacy .doc / .xls
 ALLOWED_DOC_MAGIC = {
     ".pdf":  (b"%PDF",),
     ".jpg":  (b"\xff\xd8\xff",),
     ".jpeg": (b"\xff\xd8\xff",),
     ".png":  (b"\x89PNG\r\n\x1a\n",),
+    ".gif":  (b"GIF87a", b"GIF89a"),
+    ".webp": (b"RIFF",),                         # plus "WEBP" at byte 8, checked below
+    ".docx": _ZIP, ".xlsx": _ZIP,
+    ".doc":  _OLE, ".xls":  _OLE,
+    ".txt":  None, ".csv": None,                 # plain text: no signature, checked below
 }
+# Served with the type from the extension, never the browser-supplied one.
+DOC_CONTENT_TYPES = {
+    ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".doc": "application/msword", ".xls": "application/vnd.ms-excel",
+    ".txt": "text/plain; charset=utf-8", ".csv": "text/csv; charset=utf-8",
+}
+# Opened in the browser tab; everything else (Office files) downloads.
+DOC_INLINE_EXTS = {".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".txt"}
+ALLOWED_DOC_LABEL = "PDF, JPG, PNG, GIF, WEBP, DOC, DOCX, XLS, XLSX, CSV or TXT"
 DOC_TYPES = {"ntn_certificate", "registration_certificate", "brochure", "authorization_letter", "other"}
 
 # In-process sliding-window rate limit — resets on restart, per-worker only.
@@ -82,11 +102,24 @@ def _check_rate_limit(ip: str):
 def _validate_document(filename: str, content: bytes) -> Optional[str]:
     if len(content) > MAX_DOC_BYTES:
         return f"{filename}: exceeds the 5 MB limit"
+    if not content:
+        return f"{filename}: file is empty"
     ext = os.path.splitext(filename.lower())[1]
-    magics = ALLOWED_DOC_MAGIC.get(ext)
-    if not magics:
-        return f"{filename}: unsupported file type — use PDF, JPG or PNG"
+    if ext not in ALLOWED_DOC_MAGIC:
+        return f"{filename}: unsupported file type — use {ALLOWED_DOC_LABEL}"
+    magics = ALLOWED_DOC_MAGIC[ext]
+    if magics is None:
+        # Plain text: must decode as UTF-8 (BOM allowed) and hold no NUL bytes.
+        if b"\x00" in content:
+            return f"{filename}: file content doesn't match its extension"
+        try:
+            content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return f"{filename}: text files must be UTF-8"
+        return None
     if not any(content.startswith(m) for m in magics):
+        return f"{filename}: file content doesn't match its extension"
+    if ext == ".webp" and content[8:12] != b"WEBP":
         return f"{filename}: file content doesn't match its extension"
     return None
 
@@ -411,18 +444,19 @@ async def apply_vendor(
     for doc, content, doc_type in doc_payloads:
         ext = os.path.splitext(doc.filename or "")[1].lower()
         stored_filename = secrets.token_hex(24) + ext
-        with open(os.path.join(VENDOR_DOCS_DIR, stored_filename), "wb") as f:
-            f.write(content)
+        # Bytes live in Postgres (migration 021): the hosting disk is wiped on
+        # every deploy/restart, so a disk-only copy would not survive.
         db.execute(
             text("""
                 INSERT INTO vendor_application_documents
-                  (id, application_id, doc_type, original_filename, stored_filename, content_type, size_bytes)
-                VALUES (:id, :aid, :doc_type, :orig, :stored, :ctype, :size)
+                  (id, application_id, doc_type, original_filename, stored_filename, content_type, size_bytes, content)
+                VALUES (:id, :aid, :doc_type, :orig, :stored, :ctype, :size, :content)
             """),
             {
                 "id": str(uuid.uuid4()), "aid": application_id, "doc_type": doc_type,
                 "orig": doc.filename, "stored": stored_filename,
-                "ctype": doc.content_type, "size": len(content),
+                "ctype": DOC_CONTENT_TYPES.get(ext, "application/octet-stream"),
+                "size": len(content), "content": content,
             },
         )
 
@@ -558,7 +592,7 @@ def download_vendor_application_document(
 ):
     doc = db.execute(
         text("""
-            SELECT stored_filename, original_filename, content_type
+            SELECT stored_filename, original_filename, content_type, content
             FROM vendor_application_documents
             WHERE id = :did AND application_id = :aid
         """),
@@ -566,15 +600,26 @@ def download_vendor_application_document(
     ).mappings().first()
     if not doc:
         raise HTTPException(404, "Document not found")
-    path = os.path.join(VENDOR_DOCS_DIR, doc["stored_filename"])
-    if not os.path.isfile(path):
-        raise HTTPException(404, "Document file missing on disk")
-    with open(path, "rb") as f:
-        content = f.read()
+    content = doc["content"]
+    if content is None:
+        # Uploaded before migration 021: only a disk copy, if it survived.
+        path = os.path.join(VENDOR_DOCS_DIR, doc["stored_filename"])
+        if not os.path.isfile(path):
+            raise HTTPException(404, "This document was uploaded before files were stored in the database "
+                                     "and is no longer available. Ask the vendor to send it again.")
+        with open(path, "rb") as f:
+            content = f.read()
+    filename = doc["original_filename"] or doc["stored_filename"]
+    ext = os.path.splitext(filename.lower())[1]
+    disposition = "inline" if ext in DOC_INLINE_EXTS else "attachment"
+    ascii_name = filename.encode("ascii", "replace").decode().replace('"', "'")
     return Response(
-        content=content,
-        media_type=doc["content_type"] or "application/octet-stream",
-        headers={"Content-Disposition": f'inline; filename="{doc["original_filename"] or doc["stored_filename"]}"'},
+        content=bytes(content),
+        media_type=DOC_CONTENT_TYPES.get(ext) or doc["content_type"] or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(filename)}',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

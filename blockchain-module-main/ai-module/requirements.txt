@@ -56,6 +56,7 @@ python-multipart==0.0.9   # required by FastAPI for UploadFile/Form (voice compl
 # .xlsx read/write — rag/ingest.py's .xlsx ingestion (optional there) and
 # vendor_catalogue_parser.py's vendor catalogue upload/template (required).
 openpyxl==3.1.5
+xlrd==2.0.1          # legacy .xls vendor catalogue uploads
 
 # Phase 2 — real on-chain ShipmentEscrow contract (see
 # blockchain-module-main/hardhat/ and shipment_chain_service.py). Talks to

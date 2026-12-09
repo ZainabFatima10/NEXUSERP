@@ -9,7 +9,7 @@ import {
 import {
   listVendorApplications, getVendorApplication, approveVendorApplication,
   rejectVendorApplication, requestVendorApplicationInfo, updateVendorApplicationChecklist,
-  getVendorApplicationDocumentUrl,
+  openVendorApplicationDocument,
   revealVendorPaymentAccount, verifyVendorPaymentAccount, rejectVendorPaymentAccount,
   VendorApplicationSummary, VendorApplicationDetail, RevealedPayoutAccount,
 } from "@/services/api";
@@ -318,14 +318,18 @@ const VendorApplications = () => {
                     <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Documents</p>
                     <div className="flex flex-wrap gap-2">
                       {detail.documents.map((d) => (
-                        <a
+                        <button
+                          type="button"
                           key={d.id}
-                          href={getVendorApplicationDocumentUrl(detail.id, d.id)}
-                          target="_blank" rel="noreferrer"
+                          title={d.original_filename}
+                          onClick={() =>
+                            openVendorApplicationDocument(detail.id, d.id, d.original_filename || d.doc_type)
+                              .catch((err: Error) => toast({ title: "Could not open document", description: err.message, variant: "destructive" }))
+                          }
                           className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-muted/40 hover:bg-muted/60"
                         >
                           <FileText size={13} /> {d.doc_type.replace(/_/g, " ")} <Download size={12} />
-                        </a>
+                        </button>
                       ))}
                     </div>
                   </div>

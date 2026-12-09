@@ -59,7 +59,7 @@ def _build_column_map(columns) -> dict:
 
 def parse_catalogue_file(content: bytes, filename: str, known_categories: list[str]) -> dict:
     """
-    Parse an uploaded .xlsx/.csv catalogue.
+    Parse an uploaded .xlsx/.xls/.csv catalogue.
     Returns {valid_rows: [...], invalid_rows: [...], row_count, truncated}.
     Each invalid row carries the original data plus a list of reasons.
     """
@@ -77,8 +77,10 @@ def parse_catalogue_file(content: bytes, filename: str, known_categories: list[s
                 df = pd.read_csv(io.BytesIO(content), dtype=str, encoding="latin-1")
         elif lower_name.endswith(".xlsx"):
             df = pd.read_excel(io.BytesIO(content), dtype=str, engine="openpyxl")
+        elif lower_name.endswith(".xls"):
+            df = pd.read_excel(io.BytesIO(content), dtype=str, engine="xlrd")
         else:
-            return {"error": "Unsupported file type — upload .xlsx or .csv."}
+            return {"error": "Unsupported file type — upload .xlsx, .xls or .csv."}
     except Exception as e:
         return {"error": f"Could not read file: {e}"}
 
