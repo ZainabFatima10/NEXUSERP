@@ -59,6 +59,14 @@ def _log_event(db: Session, complaint_id: str, event_type: str, actor: str, cont
     )
 
 
+def fallback_title(subtype: str, area: Optional[str] = None) -> str:
+    """Ticket title when the AI didn't write one — same rule as migration 022:
+    the subtype as a phrase ("Faulty or defective meter") plus the area."""
+    phrase = (subtype or "Complaint").strip().replace("/", " or ")
+    phrase = phrase[:1].upper() + phrase[1:]
+    return f"{phrase} in {area.strip()}" if area and area.strip() else phrase
+
+
 def create_ticket(
     db: Session,
     description: str,
@@ -90,6 +98,11 @@ def create_ticket(
 
     ticket_id = str(uuid.uuid4())
     ticket_code = "TKT-" + uuid.uuid4().hex[:6].upper()
+    # The place the customer named, if the caller didn't pass one — feeds the
+    # title and the duplicate-ticket check below.
+    area = area or classification.get("area")
+    title = (classification.get("title") or fallback_title(classification["subtype"], area))[:120]
+    classification = {**classification, "title": title, "area": area}   # returned to the portal with the ticket
 
     # reference_id (Feature B) has a real uniqueness guarantee only from the
     # DB's partial unique index (migration 006) — _generate_reference_id()'s
@@ -102,11 +115,11 @@ def create_ticket(
                 text("""
                     INSERT INTO complaints (
                       id, ticket_code, reference_id, customer_id, customer_name, customer_email, channel,
-                      category, subtype, severity, description, area, status, vema_triggered,
+                      category, subtype, severity, title, description, area, status, vema_triggered,
                       created_at, updated_at
                     ) VALUES (
                       :id, :code, :reference_id, :cust_id, :cust_name, :cust_email, :channel,
-                      :category, :subtype, :severity, :description, :area, 'open', :vema_triggered,
+                      :category, :subtype, :severity, :title, :description, :area, 'open', :vema_triggered,
                       NOW(), NOW()
                     )
                 """),
@@ -115,6 +128,7 @@ def create_ticket(
                     "cust_id": customer_id, "cust_name": customer_name, "cust_email": customer_email,
                     "channel": channel, "category": classification["category"], "subtype": classification["subtype"],
                     "severity": classification["severity"],
+                    "title": title,
                     # Stored as the ticket's permanent description — prefer the
                     # classifier's one-sentence summary over the raw customer
                     # text, so a voice complaint that got a follow-up question

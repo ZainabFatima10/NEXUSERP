@@ -597,6 +597,7 @@ export interface Complaint {
   category: string;
   subtype: string;
   severity: ComplaintSeverity;
+  title: string | null;   // short list title (migration 022)
   description: string;
   area: string | null;
   status: ComplaintStatus;

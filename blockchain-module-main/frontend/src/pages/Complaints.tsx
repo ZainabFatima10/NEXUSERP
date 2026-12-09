@@ -6,6 +6,7 @@ import { Complaint, getComplaints, resolveComplaint } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
 
 import ModalPortal from "@/components/ModalPortal";
+import { ticketTitle } from "@/lib/ticketTitle";
 const severityStyle: Record<string, string> = {
   critical: "bg-destructive/10 text-destructive",
   medium: "bg-warning/10 text-warning",
@@ -144,7 +145,8 @@ const Complaints = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-foreground">{c.description}</p>
+                <p className="text-sm font-medium text-foreground">{ticketTitle(c)}</p>
+                <p className="text-xs text-muted-foreground line-clamp-2">{c.description}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {c.subtype} · {c.area || "Area unknown"} · {timeAgo(c.created_at)}
                   {c.customer_name ? ` · ${c.customer_name}` : ""}
@@ -183,7 +185,8 @@ const Complaints = () => {
                   {c.status === "auto_resolved" ? "Auto-Resolved" : "Resolved"}
                 </span>
               </div>
-              <p className="text-sm text-foreground">{c.description}</p>
+              <p className="text-sm font-medium text-foreground">{ticketTitle(c)}</p>
+                <p className="text-xs text-muted-foreground line-clamp-2">{c.description}</p>
               {c.resolution && (
                 <div className="mt-2 bg-muted/40 rounded-lg px-3 py-2">
                   <p className="text-xs text-foreground">

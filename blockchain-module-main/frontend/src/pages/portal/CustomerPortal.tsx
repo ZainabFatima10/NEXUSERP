@@ -19,6 +19,7 @@ import {
   submitChatComplaint, submitVoiceComplaint, transcribeVoiceComplaint,
   deleteComplaint, getMyComplaints, Complaint, ragQuery, previewComplaint,
 } from "@/services/api";
+import { ticketTitle } from "@/lib/ticketTitle";
 
 interface ConversationTurn {
   id: string;
@@ -26,6 +27,8 @@ interface ConversationTurn {
   text: string;
   ticketCode?: string;
   severity?: string;
+  ticketCategory?: string;
+  ticketTitle?: string;
   status?: string;
   audioBase64?: string | null;
 }
@@ -509,14 +512,14 @@ const CustomerPortal = () => {
       const res = await submitVoiceComplaint(text);
       return {
         replyText: res.reply_text, ticketCode: res.ticket_code, status: res.status,
-        classification: res.classification as { severity?: string },
+        classification: res.classification as { severity?: string; category?: string; title?: string },
         audioBase64: res.reply_audio_base64,
       };
     }
     const res = await submitChatComplaint(text);
     return {
       replyText: res.reply_text, ticketCode: res.ticket_code, status: res.status,
-      classification: res.classification as { severity?: string },
+      classification: res.classification as { severity?: string; category?: string; title?: string },
       audioBase64: null as string | null,
     };
   };
@@ -656,6 +659,7 @@ const CustomerPortal = () => {
           pushTurn({
             id: crypto.randomUUID(), role: "vema", text: result.replyText,
             ticketCode: result.ticketCode, severity: result.classification?.severity,
+            ticketCategory: result.classification?.category, ticketTitle: result.classification?.title,
             status: result.status, audioBase64: result.audioBase64,
           });
           setDraft(null);
@@ -786,6 +790,7 @@ const CustomerPortal = () => {
       pushTurn({
         id: crypto.randomUUID(), role: "vema", text: result.replyText,
         ticketCode: result.ticketCode, severity: result.classification?.severity,
+            ticketCategory: result.classification?.category, ticketTitle: result.classification?.title,
         status: result.status, audioBase64: result.audioBase64,
       });
       setDraft(null);
@@ -899,8 +904,14 @@ const CustomerPortal = () => {
                   }`}
                 >
                   <p>{t.text}</p>
+                  {t.ticketCode && (t.ticketCategory || t.ticketTitle) && (
+                    <div className="mt-2 pt-2 border-t border-border">
+                      {t.ticketCategory && <p className="text-[11px] font-semibold text-primary">{t.ticketCategory}</p>}
+                      {t.ticketTitle && <p className="text-xs font-medium">{t.ticketTitle}</p>}
+                    </div>
+                  )}
                   {t.ticketCode && (
-                    <div className="flex items-center gap-2 flex-wrap mt-2 pt-2 border-t border-border">
+                    <div className={`flex items-center gap-2 flex-wrap ${t.ticketCategory || t.ticketTitle ? "mt-1.5" : "mt-2 pt-2 border-t border-border"}`}>
                       <span className="flex items-center gap-1 text-[11px] font-mono opacity-80">
                         <TicketIcon size={11} /> {t.ticketCode}
                       </span>
@@ -1063,7 +1074,8 @@ const CustomerPortal = () => {
                   {t.severity}
                 </span>
               </div>
-              <p className="text-xs text-foreground line-clamp-2">{t.description}</p>
+              <p className="text-[11px] font-semibold text-primary">{t.category}</p>
+              <p className="text-sm font-medium text-foreground line-clamp-2">{ticketTitle(t)}</p>
               <div className="flex items-center justify-between gap-2 mt-1.5">
                 <p className="text-[11px] text-muted-foreground">{statusLabel[t.status] || t.status}</p>
                 {isDeletable(t.status) && (

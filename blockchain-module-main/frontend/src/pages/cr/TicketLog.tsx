@@ -6,6 +6,7 @@ import { Loader2, Mic, Bell, Ticket as TicketIcon, RefreshCw, Plus, Search } fro
 import { Complaint, getComplaints, getComplaintTaxonomy } from "@/services/api";
 import TicketDetailModal from "@/components/TicketDetailModal";
 import LogComplaintModal from "@/components/LogComplaintModal";
+import { ticketTitle } from "@/lib/ticketTitle";
 
 const severityStyle: Record<string, string> = {
   critical: "bg-destructive/10 text-destructive",
@@ -190,7 +191,8 @@ const TicketLog = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-foreground line-clamp-1">{t.description}</p>
+                <p className="text-sm font-medium text-foreground line-clamp-1">{ticketTitle(t)}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-1">{t.description}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {t.category} · {t.subtype} · {t.customer_name || "Unknown"}
                 </p>

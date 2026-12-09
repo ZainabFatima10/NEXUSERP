@@ -55,14 +55,45 @@ single most important missing detail. If the complaint already covers
 enough to act on, or in_scope is false, followup_question must be null —
 never ask just because a field exists in the list.
 
+Also write:
+- "title": a short ticket title of at most 8 words naming the problem and,
+  if the customer gave one, the place (e.g. "Power outage for 2 days in
+  F-7 Markaz", "Bill too high for October"). No greeting, no ticket words.
+- "summary": one short third-person sentence (at most 25 words) describing
+  the complaint, e.g. "Customer reports no electricity for two days in F-7
+  Markaz." No greetings, never copy the customer's text word for word.
+- "area": the sector, neighbourhood or locality the customer mentioned
+  (e.g. "F-7 Markaz", "G-9/2"), or null if none was given.
+
 Respond with ONLY a JSON object: {{"in_scope": true|false, "category": "..." or
 null, "subtype": "..." or null, "severity": "small|medium|critical" or null,
-"summary": "one sentence summary", "followup_question": "..." or null}}"""
+"title": "...", "summary": "...", "area": "..." or null,
+"followup_question": "..." or null}}"""
 
 
 # Words too generic to distinguish between subtypes on their own (they show
 # up across many taxonomy entries) — still counted, but not enough alone.
 _STOPWORDS = {"request", "account", "reading", "issue", "issues", "office", "connection"}
+
+# Everyday phrasings that the subtype names themselves don't contain — the
+# most common complaint ("my power is out") otherwise scores highest on
+# "power lines". Each hit adds this many points to the subtype.
+_PHRASE_HINTS = {
+    ("Power Supply Issues", "no electricity/outage"): (
+        "power is out", "power out", "no power", "no light", "no electricity", "power cut",
+        "power gone", "light gone", "bijli nahi", "bijli band", "light nahi", "blackout",
+    ),
+    ("Power Supply Issues", "voltage fluctuation (low/high)"): ("low voltage", "high voltage", "voltage"),
+    ("Infrastructure Complaints", "fallen/damaged power lines"): ("wire fell", "wire is down", "fallen wire", "sparking", "spark"),
+    ("Infrastructure Complaints", "damaged transformer"): ("transformer",),
+    ("Meter Issues", "faulty/defective meter"): (
+        "meter kharab", "meter is not working", "meter not working", "meter broken", "meter is broken", "faulty meter",
+    ),
+    ("Billing Issues", "overbilling/incorrect meter reading"): (
+        "bill is too high", "bill too high", "overbill", "bill zyada", "zyada bill", "bohat zyada",
+    ),
+}
+_PHRASE_HINT_POINTS = 3
 
 
 def _keyword_classify(text: str) -> dict:
@@ -85,6 +116,7 @@ def _keyword_classify(text: str) -> dict:
             # distinctive words (e.g. "faulty", "tampering") over ones that
             # recur across subtypes (e.g. "reading", "request").
             score += sum(1 for k in keywords if k in lower and k not in _STOPWORDS)
+            score += _PHRASE_HINT_POINTS * sum(1 for ph in _PHRASE_HINTS.get((category, subtype), ()) if ph in lower)
             if score > best_score:
                 best_category, best_subtype, best_score = category, subtype, score
 
@@ -178,8 +210,20 @@ def classify_complaint(text: str) -> dict:
         "subtype": subtype,
         "severity": parsed.get("severity") or default_severity_for(category, subtype),
         "summary": parsed.get("summary", text.strip()[:200]),
+        "title": _clean_str(parsed.get("title"), 80),
+        "area": _clean_str(parsed.get("area"), 100),
         "followup_question": followup.strip() if isinstance(followup, str) and followup.strip() else None,
     }
+
+
+def _clean_str(value, limit: int):
+    """A short optional string from the model's JSON, or None."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip().strip('"').strip()
+    if not value or value.lower() in ("null", "none", "n/a"):
+        return None
+    return value[:limit]
 
 
 # ---------------------------------------------------------------------------

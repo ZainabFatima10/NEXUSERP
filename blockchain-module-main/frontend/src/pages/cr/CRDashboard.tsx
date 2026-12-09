@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, Clock, CheckCircle2, Bell, Mic } from "lucide-react";
 import { Complaint, getComplaints } from "@/services/api";
 import TicketDetailModal from "@/components/TicketDetailModal";
+import { ticketTitle } from "@/lib/ticketTitle";
 
 const severityStyle: Record<string, string> = {
   critical: "bg-destructive/10 text-destructive",
@@ -123,7 +124,8 @@ const CRDashboard = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-foreground line-clamp-1">{t.description}</p>
+                    <p className="text-sm font-medium text-foreground line-clamp-1">{ticketTitle(t)}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-1">{t.description}</p>
                   </div>
                   {due !== null && (
                     <span
