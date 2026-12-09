@@ -1,6 +1,8 @@
 # n8n for NEXUS ERP on Render's free tier. Build context: the repo root.
 # See deploy/n8n-render/README.md.
-FROM docker.n8n.io/n8nio/n8n:1.123.105
+# Docker Hub, not docker.n8n.io: that registry answers Render's builders
+# with 429 Too Many Requests.
+FROM n8nio/n8n:1.123.105
 
 USER root
 COPY blockchain-module-main/n8n-workflows/*.workflow.json /opt/nexus/src/
