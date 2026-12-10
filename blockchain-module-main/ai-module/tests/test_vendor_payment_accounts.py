@@ -311,11 +311,14 @@ def test_get_vendor_payout_destination_missing_raises():
             vpa.get_vendor_payout_destination(db, _SEED_VENDOR_ID)
 
 
-def test_release_payout_blocks_and_notifies_without_verified_account():
-    """Step M (payments.release_payout) — a vendor with no verified payout
-    account must never reach the payment processor; the order is marked
-    Failed (the same 'blocked, needs admin attention' shape the processors
-    already use for 'no bank IBAN on file'), and an admin is notified."""
+def test_release_payout_blocks_and_notifies_without_verified_account(monkeypatch):
+    """Step M (payments.release_payout) — with a real-money provider, a vendor
+    with no verified payout account must never reach the payment processor;
+    the order is marked Failed (the same 'blocked, needs admin attention'
+    shape the processors already use for 'no bank IBAN on file'), and an
+    admin is notified."""
+    import payment_providers
+    monkeypatch.setattr(payments, "processor", payment_providers.ManualBankTransferProvider())
     order_id = _insert_vendor_order(_SEED_VENDOR_ID, _PM_USER["id"])
     try:
         with db_session() as db:
@@ -336,5 +339,26 @@ def test_release_payout_blocks_and_notifies_without_verified_account():
             ).mappings().first()
             assert txn is not None
             assert txn["status"] == "Failed"
+    finally:
+        _cleanup_orders([order_id])
+
+
+def test_simulated_payout_without_account_pays_a_simulated_destination(monkeypatch):
+    """With the mock (simulated) provider no real money moves, so a vendor
+    with no verified payout account is paid to a simulated account instead
+    of blocking the order's completion."""
+    import payment_providers
+    monkeypatch.setattr(payments, "processor", payment_providers.MockProvider())
+    order_id = _insert_vendor_order(_SEED_VENDOR_ID, _PM_USER["id"])
+    try:
+        with db_session() as db:
+            result = payments.release_payout(db, order_id, actor_user_id=_PM_USER["id"])
+            db.commit()
+        assert result["status"] == "Paid"
+        assert result["payout_ref"]
+        with db_session() as db:
+            assert db.execute(
+                sa.text("SELECT payout_status FROM vendor_orders WHERE id = :id"), {"id": order_id}
+            ).scalar() == "Paid"
     finally:
         _cleanup_orders([order_id])
