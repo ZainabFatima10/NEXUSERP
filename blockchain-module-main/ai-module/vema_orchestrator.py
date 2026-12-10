@@ -5,7 +5,9 @@ notification_service, and email_service into the three-tier severity
 routing described in Section 5c:
 
   small    -> closed automatically by the system, no CR involvement
-  medium   -> Customer Representatives, reminded every 30 minutes
+  medium   -> automatic resolution attempted first; if it fails, raised to
+              the Customer Representatives, who are first notified by the
+              30-minute reminder and every 30 minutes after that
   critical -> Customer Representatives AND admins, reminded every 15 minutes
 A rep can "Escalate to Admin" on an open ticket: the admins are notified and
 get the reminders from then on too. Medium and critical tickets wait for a
@@ -218,29 +220,38 @@ def _find_duplicate_ticket(db: Session, category: str, area: Optional[str], excl
 
 def _route_ticket(db: Session, ticket_id: str, ticket_code: str, severity: str, classification: dict,
                    customer_name: Optional[str], customer_email: Optional[str]) -> dict:
+    if severity == CRITICAL:
+        # No automatic attempt: straight to the reps and the admins.
+        _escalate(db, ticket_id, ticket_code, severity,
+                  reason="Critical severity — sent to Customer Representatives and Admin")
+        return {"status": "escalated", "auto_resolved": False}
+
+    # Small and medium: VEMA tries to close the ticket itself first. A closed
+    # one shows under Resolved (status auto_resolved).
+    result = attempt_auto_resolution(classification["category"], classification["subtype"], classification["summary"])
+    if result["resolved"] and result.get("message"):
+        _resolve(db, ticket_id, ticket_code, resolution=result["message"], resolved_by=None,
+                 customer_name=customer_name, customer_email=customer_email)
+        return {"status": "auto_resolved", "auto_resolved": True, "resolution": result["message"]}
+
     if severity == SMALL:
-        # Small tickets are closed automatically, with no CR involvement: VEMA's
-        # resolution if it has a confident one, else a generic acknowledgement.
-        result = attempt_auto_resolution(classification["category"], classification["subtype"], classification["summary"])
-        message = result["message"] if result["resolved"] and result.get("message") else (
-            "Thanks for letting us know. This has been logged and forwarded to the "
-            "relevant back-office team for routine follow-up."
-        )
+        # Small tickets are always closed by the system, never sent to a CR.
+        message = ("Thanks for letting us know. This has been logged and forwarded to the "
+                   "relevant back-office team for routine follow-up.")
         _resolve(db, ticket_id, ticket_code, resolution=message, resolved_by=None,
                  customer_name=customer_name, customer_email=customer_email)
         return {"status": "auto_resolved", "auto_resolved": True, "resolution": message}
 
-    # Medium and critical wait for a person: medium goes to the Customer
-    # Representatives, critical to the admins too (see _escalate).
-    if severity == CRITICAL:
-        reason = "Critical severity — sent to Customer Representatives and Admin"
-    else:
-        reason = f"{severity.capitalize()} severity — sent to Customer Representatives"
-    _escalate(db, ticket_id, ticket_code, severity, reason=reason)
+    # Medium that couldn't be closed automatically: raised to the reps. They're
+    # first notified when the 30-minute reminder fires, not right away.
+    _escalate(db, ticket_id, ticket_code, severity,
+              reason="Automatic resolution was inconclusive — raised to Customer Representatives",
+              notify_now=False)
     return {"status": "escalated", "auto_resolved": False}
 
 
-def _escalate(db: Session, ticket_id: str, ticket_code: str, severity: str, reason: str, escalated_by: Optional[str] = None):
+def _escalate(db: Session, ticket_id: str, ticket_code: str, severity: str, reason: str,
+              escalated_by: Optional[str] = None, notify_now: bool = True):
     interval = REMINDER_INTERVAL_MINUTES.get(severity, 30)
     # Compute "NOW() + N minutes" server-side rather than binding a Python
     # datetime -- a naive datetime.utcnow() bound to a TIMESTAMPTZ column
@@ -256,6 +267,10 @@ def _escalate(db: Session, ticket_id: str, ticket_code: str, severity: str, reas
         {"by": escalated_by, "minutes": interval, "id": ticket_id},
     )
     _log_event(db, ticket_id, "escalation", "vema" if not escalated_by else "admin", reason)
+    if not notify_now:
+        # The first notification is the reminder at next_reminder_due.
+        db.commit()
+        return
     row = db.execute(text("SELECT title, area FROM complaints WHERE id = :id"), {"id": ticket_id}).mappings().first()
     title = (row and row["title"]) or "Customer complaint"
     critical = severity == CRITICAL

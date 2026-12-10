@@ -28,7 +28,7 @@ three integrations are optional — each has an offline fallback (see
 |---|---|
 | **NLU classification** into 8 categories + subtype + severity — Mistral when `MISTRAL_API_KEY` is set, deterministic keyword classifier otherwise | ✅ working |
 | **Three-tier severity** (`small` / `medium` / `critical`) from taxonomy defaults with per-subtype overrides | ✅ working |
-| **Routing**: `small` is closed automatically; `medium` goes to Customer Representatives, `critical` to Representatives **and** Admin, and both wait for a person to resolve them | ✅ working |
+| **Routing**: `small` is closed automatically; `medium` tries automatic resolution first, else goes to Customer Representatives; `critical` goes straight to Representatives **and** Admin | ✅ working |
 
 ### Representative handling
 
@@ -58,8 +58,8 @@ flowchart LR
     T --> R["Review & confirm<br/>edit / re-record / discard"]
     R --> CL["Classify<br/>Mistral, else keyword"]
     CL --> S["Severity"]
-    S -->|small| AR["Closed automatically"]
-    S -->|medium| ES["Customer Representatives"]
+    S -->|small, medium| AR["Closed automatically"]
+    S -->|"medium, if that fails"| ES["Customer Representatives"]
     S -->|critical| EA["Representatives + Admin"]
     AR --> RE["Reply + resolution email"]
     ES --> RE
@@ -80,7 +80,9 @@ session (for 5 minutes) after 3 off-topic messages. Every step is written to the
 ```mermaid
 flowchart LR
     SM["small"] --> SMR["Closed automatically<br/>never reaches a CR"]
-    MD["medium"] --> MDE["Customer Representatives<br/>remind every 30 min"]
+    MD["medium"] --> MDA["Attempt resolution"]
+    MDA -->|resolved| MDR["Auto-resolved<br/>Resolved tab"]
+    MDA -->|inconclusive| MDE["Customer Representatives<br/>first notified at 30 min,<br/>then every 30 min"]
     CRI["critical"] --> CRE["Representatives + Admin<br/>remind both every 15 min"]
     MDE -->|"Escalate to Admin"| AD["Admin notified<br/>and reminded too"]
 ```
@@ -94,7 +96,7 @@ hear about a medium ticket when a representative clicks **Escalate to Admin**.
 | Tier | Default categories | Path | Reminder |
 |---|---|---|---|
 | 🟢 `small` | Billing, Customer Service | Closed automatically | — |
-| 🟡 `medium` | Meter, New Connection, Payment & Refund | Customer Representatives | every 30 min |
+| 🟡 `medium` | Meter, New Connection, Payment & Refund | Try auto-resolve, else Customer Representatives | first at 30 min, then every 30 min |
 | 🔴 `critical` | Power Supply, Infrastructure, Fraud/Theft | Representatives + Admin | every 15 min (both) |
 
 ## Customer Portal
