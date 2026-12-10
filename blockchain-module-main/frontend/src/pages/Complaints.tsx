@@ -104,9 +104,9 @@ const Complaints = () => {
         <Mic size={16} className="text-primary mt-0.5 flex-shrink-0" />
         <p className="text-xs text-muted-foreground">
           Complaints are submitted by customers through <strong className="text-foreground">VEMA</strong> (voice or
-          chat, Customer Portal) or logged manually by a Customer Representative. Small and medium tickets go to
-          Customer Representatives, critical ones to Representatives and Admin. Unresolved tickets send
-          reminders every 45 / 30 / 15 minutes (small / medium / critical).
+          chat, Customer Portal) or logged manually by a Customer Representative. Small tickets are closed
+          automatically. Medium tickets go to Customer Representatives, critical ones to Representatives and
+          Admin, with reminders every 30 / 15 minutes until resolved.
         </p>
       </div>
 

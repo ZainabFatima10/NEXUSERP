@@ -28,14 +28,14 @@ three integrations are optional — each has an offline fallback (see
 |---|---|
 | **NLU classification** into 8 categories + subtype + severity — Mistral when `MISTRAL_API_KEY` is set, deterministic keyword classifier otherwise | ✅ working |
 | **Three-tier severity** (`small` / `medium` / `critical`) from taxonomy defaults with per-subtype overrides | ✅ working |
-| **Routing**: `small` / `medium` go to Customer Representatives, `critical` to Representatives **and** Admin. Every ticket waits for a person to resolve it | ✅ working |
+| **Routing**: `small` is closed automatically; `medium` goes to Customer Representatives, `critical` to Representatives **and** Admin, and both wait for a person to resolve them | ✅ working |
 
 ### Representative handling
 
 | Capability | State |
 |---|---|
 | **New-ticket notification** with a **Review** button that opens the ticket (Ticket Log for reps, Complaints for admins) | ✅ working |
-| **Reminder cadence** while unresolved — every 15 min (critical) / 30 min (medium) / 45 min (small) to reps; critical and admin-escalated tickets remind admins too | ✅ working |
+| **Reminder cadence** while unresolved — every 15 min (critical) / 30 min (medium) to reps; critical and admin-escalated tickets remind admins too | ✅ working |
 | **Escalate to Admin** (any severity) notifies the admins and adds them to the ticket's reminders | ✅ working |
 | **CR dashboard** (tickets ordered by SLA pressure) + **full ticket log** with sort (`recent` / `priority`) and filters | ✅ working |
 | **Ticket detail** with the complete conversation + system-event history; **Resolve** (with note) or **Escalate to Admin** | ✅ working |
@@ -58,9 +58,11 @@ flowchart LR
     T --> R["Review & confirm<br/>edit / re-record / discard"]
     R --> CL["Classify<br/>Mistral, else keyword"]
     CL --> S["Severity"]
-    S -->|small, medium| ES["Customer Representatives"]
+    S -->|small| AR["Closed automatically"]
+    S -->|medium| ES["Customer Representatives"]
     S -->|critical| EA["Representatives + Admin"]
-    ES --> RE["Reply now, resolution email later"]
+    AR --> RE["Reply + resolution email"]
+    ES --> RE
     EA --> RE
 ```
 
@@ -77,21 +79,21 @@ session (for 5 minutes) after 3 off-topic messages. Every step is written to the
 
 ```mermaid
 flowchart LR
-    SM["small"] --> SMR["Customer Representatives<br/>remind every 45 min"]
+    SM["small"] --> SMR["Closed automatically<br/>never reaches a CR"]
     MD["medium"] --> MDE["Customer Representatives<br/>remind every 30 min"]
     CRI["critical"] --> CRE["Representatives + Admin<br/>remind both every 15 min"]
-    SMR -->|"Escalate to Admin"| AD["Admin notified<br/>and reminded too"]
-    MDE -->|"Escalate to Admin"| AD
+    MDE -->|"Escalate to Admin"| AD["Admin notified<br/>and reminded too"]
 ```
 
 Severity comes from taxonomy defaults, with specific subtypes overriding
 their category (e.g. `wrongful disconnection` is critical even though its
-category default is medium). Admins only hear about a small or medium
-ticket when a representative clicks **Escalate to Admin**.
+category default is medium). A `small` ticket is always closed by the
+system, with VEMA's resolution or a generic acknowledgement. Admins only
+hear about a medium ticket when a representative clicks **Escalate to Admin**.
 
 | Tier | Default categories | Path | Reminder |
 |---|---|---|---|
-| 🟢 `small` | Billing, Customer Service | Customer Representatives | every 45 min |
+| 🟢 `small` | Billing, Customer Service | Closed automatically | — |
 | 🟡 `medium` | Meter, New Connection, Payment & Refund | Customer Representatives | every 30 min |
 | 🔴 `critical` | Power Supply, Infrastructure, Fraud/Theft | Representatives + Admin | every 15 min (both) |
 

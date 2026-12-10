@@ -4,12 +4,12 @@ Ties together llm_service (NLU + auto-resolution + chat replies),
 notification_service, and email_service into the three-tier severity
 routing described in Section 5c:
 
-  small    -> Customer Representatives, reminded every 45 minutes
+  small    -> closed automatically by the system, no CR involvement
   medium   -> Customer Representatives, reminded every 30 minutes
   critical -> Customer Representatives AND admins, reminded every 15 minutes
-A rep can "Escalate to Admin" at any severity: the admins are notified and
-get the reminders from then on too. Every ticket waits for a person to
-resolve it (no automatic resolution).
+A rep can "Escalate to Admin" on an open ticket: the admins are notified and
+get the reminders from then on too. Medium and critical tickets wait for a
+person to resolve them.
 
 Preserves the existing two-path lifecycle's spirit (auto-resolve vs
 admin_pending) but extends it to three tiers as required.
@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from llm_service import classify_complaint
+from llm_service import classify_complaint, attempt_auto_resolution
 from notification_engine import notify, auto_resolve
 from email_service import send_customer_resolution_email
 from taxonomy import REMINDER_INTERVAL_MINUTES, CRITICAL, MEDIUM, SMALL, code_for
@@ -218,8 +218,20 @@ def _find_duplicate_ticket(db: Session, category: str, area: Optional[str], excl
 
 def _route_ticket(db: Session, ticket_id: str, ticket_code: str, severity: str, classification: dict,
                    customer_name: Optional[str], customer_email: Optional[str]) -> dict:
-    # Every ticket goes to the Customer Representatives (critical ones to the
-    # admins too, see _escalate) and stays open until a person resolves it.
+    if severity == SMALL:
+        # Small tickets are closed automatically, with no CR involvement: VEMA's
+        # resolution if it has a confident one, else a generic acknowledgement.
+        result = attempt_auto_resolution(classification["category"], classification["subtype"], classification["summary"])
+        message = result["message"] if result["resolved"] and result.get("message") else (
+            "Thanks for letting us know. This has been logged and forwarded to the "
+            "relevant back-office team for routine follow-up."
+        )
+        _resolve(db, ticket_id, ticket_code, resolution=message, resolved_by=None,
+                 customer_name=customer_name, customer_email=customer_email)
+        return {"status": "auto_resolved", "auto_resolved": True, "resolution": message}
+
+    # Medium and critical wait for a person: medium goes to the Customer
+    # Representatives, critical to the admins too (see _escalate).
     if severity == CRITICAL:
         reason = "Critical severity — sent to Customer Representatives and Admin"
     else:

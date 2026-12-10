@@ -1,7 +1,8 @@
 """
 NEXUS ERP — VEMA CR Reminder Scheduler
-Reminds Customer Representatives about every unresolved ticket: every 45
-minutes (small), 30 (medium) or 15 (critical). Critical tickets, and any a
+Reminds Customer Representatives about every unresolved ticket: every 30
+minutes (medium) or 15 (critical). Small tickets are closed automatically
+(a small ticket a rep logs and leaves open would remind every 45). Critical tickets, and any a
 rep escalated to Admin, remind the admins too.
 Implemented as a background job, not a blocking loop, using APScheduler —
 the lightest-weight option that's already idiomatic for a single-process
