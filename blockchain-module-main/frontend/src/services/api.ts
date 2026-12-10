@@ -572,6 +572,7 @@ export interface ForecastDay {
   recommended_actions: string[];
   model_probability?: number;
   weather_hazard?: number;
+  monthly_baseline?: number;
   weather_source?: "live" | "seasonal_fallback";
   weather_summary?: string;
   temp_c?: number;

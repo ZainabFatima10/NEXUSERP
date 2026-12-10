@@ -216,7 +216,9 @@ const OutagePrediction = () => {
           {selected.model_probability != null && selected.weather_hazard != null && (
             <p className="text-[11px] text-muted-foreground mt-2">
               Grid model {Math.round(selected.model_probability)}% · weather hazard {Math.round(selected.weather_hazard)}%,
-              combined as independent risks.
+              combined as independent risks
+              {selected.monthly_baseline != null &&
+                ` · never below this month's historical outage rate of ${selected.monthly_baseline}%`}.
             </p>
           )}
         </div>

@@ -202,6 +202,17 @@ def weather_hazard(w: dict) -> tuple:
     return round(min(hazard, 97.0), 1), kind
 
 
+# Minimum outage risk per month: how often an outage actually happened in that
+# month across the three years of Islamabad history the model was trained on
+# (data/processed/nexus_training_data.csv, outage_label by month, about 90
+# days each), never below 1%. A dry, calm day still carries this background
+# risk, so it no longer shows a flat 0%.
+MONTHLY_BASELINE_PCT = {
+    1: 1.0, 2: 1.2, 3: 4.3, 4: 5.6, 5: 1.1, 6: 44.4,
+    7: 46.2, 8: 50.5, 9: 2.2, 10: 2.2, 11: 1.1, 12: 1.1,
+}
+
+
 def get_risk_level(probability: float) -> str:
     # Classify on the whole percent the UI displays (rounded half up, same as
     # the frontend's Math.round), so a day shown as "70%" is always Medium
@@ -366,6 +377,8 @@ def get_forecast():
 
         hazard, hazard_kind = weather_hazard(w)
         outage_prob = 100 - (100 - model_prob) * (100 - hazard) / 100
+        baseline    = MONTHLY_BASELINE_PCT.get(month, 1.0)
+        outage_prob = max(outage_prob, baseline)
 
         risk        = get_risk_level(outage_prob)
         prev_outage = 1 if outage_prob > 50 else 0
@@ -378,6 +391,7 @@ def get_forecast():
             "outage_probability":  round(outage_prob, 1),
             "model_probability":   round(model_prob, 1),
             "weather_hazard":      hazard,
+            "monthly_baseline":    baseline,
             "risk_level":          risk,
             "affected_zones":      [a["area"] for a in areas],
             "affected_areas":      areas,
