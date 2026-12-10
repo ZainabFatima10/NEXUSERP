@@ -1,7 +1,8 @@
 """
 NEXUS ERP — VEMA CR Reminder Scheduler
-Section 5c requires nagging a Customer Representative every 30 minutes
-(medium) / 15 minutes (critical) until an escalated ticket is resolved.
+Reminds Customer Representatives about every unresolved ticket: every 45
+minutes (small), 30 (medium) or 15 (critical). Critical tickets, and any a
+rep escalated to Admin, remind the admins too.
 Implemented as a background job, not a blocking loop, using APScheduler —
 the lightest-weight option that's already idiomatic for a single-process
 FastAPI deployment like this one (no Redis/broker needed, unlike Celery
@@ -9,11 +10,11 @@ beat). See VEMA_BACKEND_WIRING.md for why APScheduler was chosen over
 Celery beat.
 """
 import uuid
+from datetime import datetime, timezone
 from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy import text
 
 from database import db_session
-from notification_service import notify_role
 from taxonomy import REMINDER_INTERVAL_MINUTES
 import shipment_chain_service
 import vendor_orders
@@ -61,11 +62,18 @@ def check_and_fire_reminders():
                                f"({row['severity']} severity, due every {interval} min).",
                 },
             )
-            notify_role(
-                db, "customer_rep", "User Complaints",
-                f"Reminder — {row['ticket_code']} still open",
-                f"{row['severity'].capitalize()} ticket {row['ticket_code']} has been open since "
-                f"{row['escalated_at']}. Please action or resolve it.",
+            critical = row["severity"] == "critical"
+            roles = ["customer_rep"] + (["admin"] if critical or row.get("escalated_to_admin_at") else [])
+            opened = row["escalated_at"] or row["created_at"]
+            minutes_open = int((datetime.now(timezone.utc) - opened).total_seconds() // 60) if opened else 0
+            age = f"{minutes_open // 60}h {minutes_open % 60}m" if minutes_open >= 60 else f"{minutes_open} min"
+            notification_engine.notify(
+                db, "complaint.reminder_critical" if critical else "complaint.reminder", {"roles": roles},
+                title=f"Reminder — {row['ticket_code']} still unresolved ({row['severity']})",
+                body=f"{row.get('title') or 'Customer complaint'}. Open for {age}. Please resolve it "
+                     f"(next reminder in {interval} minutes).",
+                entity_type="complaint", entity_id=str(row["id"]),
+                action_path=f"/complaints?ticket={row['id']}",
                 metadata={"ticket_id": str(row["id"]), "ticket_code": row["ticket_code"], "severity": row["severity"]},
             )
 

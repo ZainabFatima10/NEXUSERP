@@ -10,6 +10,7 @@ import {
   subscribeToNotifications, Notification,
 } from "@/services/api";
 import { ROLE_HOME } from "@/components/ProtectedRoute";
+import { notificationTarget } from "@/lib/notificationLink";
 
 interface Props {
   onOpenMobileSidebar: () => void;
@@ -43,6 +44,8 @@ const Topbar = ({ onOpenMobileSidebar, title }: Props) => {
   const [recent, setRecent] = useState<Notification[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const homeBase = ROLE_HOME[user?.role ?? "admin"] ?? "/admin";
+  const userRoleRef = useRef(user?.role);
+  userRoleRef.current = user?.role;
 
   const refreshUnread = () => {
     getUnreadCount().then((res) => setUnread(res.count)).catch(() => {});
@@ -65,7 +68,9 @@ const Topbar = ({ onOpenMobileSidebar, title }: Props) => {
         description: n.description,
         variant: n.severity === "critical" ? "destructive" : n.severity === "success" ? "success" : "default",
         persist: !!n.requires_action,
-        action: n.action_url ? { label: n.action_label || "View", onClick: () => navigate(n.action_url!) } : undefined,
+        action: n.action_url
+          ? { label: n.action_label || "View", onClick: () => navigate(notificationTarget(n, userRoleRef.current)!) }
+          : undefined,
       });
     });
     return unsubscribe;
@@ -97,7 +102,8 @@ const Topbar = ({ onOpenMobileSidebar, title }: Props) => {
       } catch { /* silent */ }
     }
     setOpen(false);
-    if (n.action_url) navigate(n.action_url);
+    const target = notificationTarget(n, user?.role);
+    if (target) navigate(target);
   };
 
   const handleMarkAllRead = async () => {

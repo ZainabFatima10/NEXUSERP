@@ -14,6 +14,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { ROLE_HOME } from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
+import { notificationTarget } from "@/lib/notificationLink";
 
 type Tab = "all" | "unread" | "action_needed";
 
@@ -109,7 +110,8 @@ const Notifications = () => {
 
   const handleItemClick = (n: Notification) => {
     if (!n.is_read) handleMarkRead(n.id);
-    if (n.action_url) navigate(n.action_url);
+    const target = notificationTarget(n, user?.role);
+    if (target) navigate(target);
   };
 
   const tabs: { key: Tab; label: string; count?: number }[] = [

@@ -107,11 +107,12 @@ migration must be idempotent and safe to re-run. Patterns already in use:
 (`sql.split(";")`) — **never put a literal `;` inside a SQL comment**, it
 will be treated as a statement boundary and crash the next startup.
 
-Next new migration should be `024_*.sql` (`020` seeds the starter vendor
+Next new migration should be `025_*.sql` (`020` seeds the starter vendor
 catalogue, idempotently. `021` stores vendor application documents in the DB
 (`content BYTEA`, since Render's disk is wiped on every deploy) and lowers prices.
 `022` adds `complaints.title`, the short title ticket lists show. `023` creates the
-`n8n` schema that n8n on Render keeps its data in).
+`n8n` schema that n8n on Render keeps its data in. `024` adds
+`complaints.escalated_to_admin_at`, set by a rep's "Escalate to Admin").
 
 ## Known gotchas (found via live-testing against a real Postgres instance — worth re-checking if you touch nearby code)
 

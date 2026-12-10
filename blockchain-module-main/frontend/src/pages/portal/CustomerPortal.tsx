@@ -207,21 +207,35 @@ const SUBMIT_FAILED = [
   "Sorry, something went wrong filing that complaint. Let's try again.",
   "Hmm, that didn't go through — let's try that again.",
 ];
-const ANYTHING_ELSE = [
-  "Would you like to report anything else? Say yes or no.",
-  "Is there anything else you'd like to report? Just say yes or no.",
-  "Anything else on your mind? Say yes or no.",
+// Asked once, after the complaint is complete and before it's filed.
+const ANYTHING_ELSE_BEFORE_FILING = "Before I file this, is there anything else I can help you with?";
+const ANYTHING_ELSE_CHAT_HINT =
+  " Type anything you'd like to add below, or press Submit complaint to file it.";
+const ADDED_TO_COMPLAINT = "Thanks, I've added that to your complaint.";
+const GO_AHEAD = "Sure, go ahead.";
+// After a ticket is filed: offer to log a separate problem.
+const ANOTHER_COMPLAINT = [
+  "Would you like to report a different problem? Say yes or no.",
+  "Is there another problem you'd like to report? Just say yes or no.",
 ];
 const GOODBYE = [
   "Thanks for calling NEXUS. Have a good day.",
   "Thanks for reaching out to NEXUS — take care!",
   "Alright, thanks for calling. Have a great day.",
 ];
+// Non-electrical messages are declined and redirected. After OFF_TOPIC_LIMIT
+// of them in one session VEMA ends the session for SESSION_LOCK_MS.
 const OUT_OF_SCOPE = [
-  "I'm sorry, that's not something I can log here — I can only register complaints about your electricity service.",
-  "That doesn't sound like an electricity service issue, so I'm not able to file it as a complaint. Is there anything related to your power supply, billing, or meter I can help with?",
-  "Sorry, that's outside what I handle — I can only take complaints related to your electricity service.",
+  "I'm sorry, I can only help with electricity-related matters such as power outages, billing, meters and connections. For anything else, please contact the relevant service. Is there an electricity issue I can help you with?",
+  "Sorry, that's outside what I can help with. I handle complaints and questions about your electricity service only, like outages, bills or meters. Is there anything like that I can help with?",
 ];
+const OFF_TOPIC_WARNING =
+  " Please note: if the next message isn't about your electricity service, I'll have to end this session.";
+const SESSION_ENDED =
+  "I'm ending this session because the last few messages weren't about your electricity service. You can start a new conversation in a few minutes. For other matters, please contact the relevant service.";
+const OFF_TOPIC_LIMIT = 3;
+const SESSION_LOCK_MS = 5 * 60 * 1000;
+const SESSION_LOCK_KEY = "vema_session_locked_until";
 
 // ─── VEMA voice orb — a state-driven avatar shown during a call, replacing
 // the plain status dot with something that actually reads as "alive":
@@ -278,6 +292,11 @@ const CustomerPortal = () => {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [tickets, setTickets] = useState<Complaint[]>([]);
   const [micSupported, setMicSupported] = useState(true);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(() => {
+    const v = Number(localStorage.getItem(SESSION_LOCK_KEY) || 0);
+    return v > Date.now() ? v : null;
+  });
+  const offTopicStrikesRef = useRef(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const autoStopTimerRef = useRef<number | null>(null);
@@ -299,6 +318,17 @@ const CustomerPortal = () => {
   };
 
   useEffect(() => { loadTickets(); }, []);
+  // Lift the off-topic session lock once it expires.
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const t = window.setTimeout(() => {
+      localStorage.removeItem(SESSION_LOCK_KEY);
+      setLockedUntil(null);
+      offTopicStrikesRef.current = 0;
+      setTurns([]);
+    }, Math.max(0, lockedUntil - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [lockedUntil]);
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [turns, draft]);
@@ -494,16 +524,65 @@ const CustomerPortal = () => {
   // should be filed), or null if it should proceed into the complaint flow
   // (either genuinely a complaint, or routing failed — fails open so a
   // customer's message is never silently dropped).
-  const routeMessage = async (text: string): Promise<string | null> => {
+  const routeMessage = async (text: string): Promise<{ reply: string; offTopic: boolean; smalltalk: boolean } | null> => {
     setRouting(true);
     try {
       const res = await ragQuery(text);
-      return res.intent === "complaint_intake" ? null : res.reply;
+      if (res.intent === "complaint_intake") return null;
+      return { reply: res.reply, offTopic: !!res.off_topic, smalltalk: res.intent === "smalltalk" };
     } catch {
       return null;
     } finally {
       setRouting(false);
     }
+  };
+
+  // ─── Off-topic limit ────────────────────────────────────────────────────────
+  // Returns what VEMA says: a polite decline + redirect, a warning on the
+  // last allowed one, or the session-ended message (ended=true), which locks
+  // the chat and voice call for SESSION_LOCK_MS.
+  const registerOffTopic = (): { message: string; ended: boolean } => {
+    offTopicStrikesRef.current += 1;
+    const strikes = offTopicStrikesRef.current;
+    if (strikes >= OFF_TOPIC_LIMIT) {
+      const until = Date.now() + SESSION_LOCK_MS;
+      localStorage.setItem(SESSION_LOCK_KEY, String(until));
+      setLockedUntil(until);
+      setDraft(null);
+      return { message: SESSION_ENDED, ended: true };
+    }
+    const decline = pick(OUT_OF_SCOPE);
+    return { message: strikes === OFF_TOPIC_LIMIT - 1 ? decline + OFF_TOPIC_WARNING : decline, ended: false };
+  };
+
+  // ─── "Is there anything else I can help you with?" (asked before filing) ────
+  // Decides what the customer's answer means: nothing more (file it), more
+  // detail for this complaint (append it), a question VEMA can answer from
+  // its knowledge base (answer, then file), "yes" with nothing else yet
+  // (ask them to go ahead), or something non-electrical (decline).
+  type AnythingElse =
+    | { kind: "file" } | { kind: "go_ahead" } | { kind: "append"; text: string }
+    | { kind: "answer"; reply: string } | { kind: "off_topic" };
+  const interpretAnythingElse = async (reply: string): Promise<AnythingElse> => {
+    const text = reply.trim();
+    if (!text || isDoneTalking(text) || detectIntent(text) === "no") return { kind: "file" };
+    if (detectIntent(text) === "yes" && text.split(/\s+/).length <= 3) return { kind: "go_ahead" };
+    const routed = await routeMessage(text);
+    if (routed) {
+      if (routed.offTopic) return { kind: "off_topic" };
+      if (routed.smalltalk) return { kind: "file" };
+      return { kind: "answer", reply: routed.reply };
+    }
+    try {
+      setRouting(true);
+      const preview = await previewComplaint(text);
+      if (!preview.in_scope) return { kind: "off_topic" };
+    } catch {
+      /* fail open: keep the customer's words with the complaint */
+    } finally {
+      setRouting(false);
+    }
+    return { kind: "append", text };
   };
 
   // ─── Ticket submission (shared by the voice call and the typed/manual path) ─
@@ -561,8 +640,17 @@ const CustomerPortal = () => {
 
       pushTurn({ id: crypto.randomUUID(), role: "customer", text: transcript });
 
-      const directReply = await routeMessage(transcript);
+      const routed = await routeMessage(transcript);
       if (!isCurrent()) return;
+      if (routed?.offTopic) {
+        const { message: msg, ended } = registerOffTopic();
+        pushTurn({ id: crypto.randomUUID(), role: "vema", text: msg });
+        await speak(msg);
+        if (ended) break;
+        if (!isCurrent()) return;
+        continue;
+      }
+      const directReply = routed?.reply ?? null;
       if (directReply !== null) {
         // Not a complaint. If it also reads like a decline/goodbye ("nothing,
         // thanks", "bye"), end the call instead of repeating the generic
@@ -594,9 +682,10 @@ const CustomerPortal = () => {
         if (!preview.in_scope) {
           // Not an electricity-service complaint at all — decline politely
           // and keep listening, no draft/confirm/ticket for this turn.
-          const decline = pick(OUT_OF_SCOPE);
+          const { message: decline, ended } = registerOffTopic();
           pushTurn({ id: crypto.randomUUID(), role: "vema", text: decline });
           await speak(decline);
+          if (ended) break;
           if (!isCurrent()) return;
           continue;
         }
@@ -625,6 +714,45 @@ const CustomerPortal = () => {
       } catch {
         setRouting(false);
       }
+      if (!isCurrent()) return;
+
+      // --- one last "anything else?" before filing ---
+      let sessionEnded = false;
+      for (let round = 0; round < 2; round++) {
+        const ask = round === 0 ? ANYTHING_ELSE_BEFORE_FILING : GO_AHEAD;
+        pushTurn({ id: crypto.randomUUID(), role: "vema", text: ask });
+        await speak(ask);
+        if (!isCurrent()) return;
+        playBeep();
+        let extra = "";
+        try {
+          extra = await captureSpeech(10000, isCurrent);
+        } catch {
+          extra = "";
+        } finally {
+          setTranscribing(false);
+        }
+        if (!isCurrent()) return;
+        if (extra) pushTurn({ id: crypto.randomUUID(), role: "customer", text: extra });
+        const outcome = await interpretAnythingElse(extra);
+        if (!isCurrent()) return;
+        if (outcome.kind === "go_ahead" && round === 0) continue;
+        if (outcome.kind === "append") {
+          enrichedTranscript = joinWithFollowup(enrichedTranscript, outcome.text);
+          pushTurn({ id: crypto.randomUUID(), role: "vema", text: ADDED_TO_COMPLAINT });
+          await speak(ADDED_TO_COMPLAINT);
+        } else if (outcome.kind === "answer") {
+          pushTurn({ id: crypto.randomUUID(), role: "vema", text: outcome.reply });
+          await speak(outcome.reply);
+        } else if (outcome.kind === "off_topic") {
+          const { message: msg, ended } = registerOffTopic();
+          pushTurn({ id: crypto.randomUUID(), role: "vema", text: msg });
+          await speak(msg);
+          sessionEnded = ended;
+        }
+        break;
+      }
+      if (sessionEnded) break;
       if (!isCurrent()) return;
 
       setDraft({ text: enrichedTranscript, source: "voice" });
@@ -694,7 +822,8 @@ const CustomerPortal = () => {
 
       // --- ask whether to log another complaint (only reached after an
       // actual successful submission, above) ---
-      const followMsg = pick(ANYTHING_ELSE);
+      offTopicStrikesRef.current = 0;
+      const followMsg = pick(ANOTHER_COMPLAINT);
       pushTurn({ id: crypto.randomUUID(), role: "vema", text: followMsg });
       await speak(followMsg);
       if (!isCurrent()) return;
@@ -723,7 +852,7 @@ const CustomerPortal = () => {
   };
 
   const startCall = () => {
-    if (callActive) return;
+    if (callActive || lockedUntil) return;
     if (!micSupported) {
       toast({ title: "Microphone access is required to talk to VEMA", variant: "destructive" });
       return;
@@ -741,10 +870,36 @@ const CustomerPortal = () => {
   // ─── Draft (review-before-submit) — shared by voice call and typed chat ────
   const stageChatDraft = async () => {
     const text = message.trim();
-    if (!text || draft || submittingDraft || routing) return;
+    if (!text || submittingDraft || routing || lockedUntil) return;
+    if (draft && draft.source !== "chat") return;
     setMessage("");
 
-    const directReply = await routeMessage(text);
+    // A draft is waiting: this is the answer to "anything else?"
+    if (draft) {
+      pushTurn({ id: crypto.randomUUID(), role: "customer", text });
+      const outcome = await interpretAnythingElse(text);
+      if (outcome.kind === "file") {
+        await confirmDraft(false);
+      } else if (outcome.kind === "go_ahead") {
+        pushTurn({ id: crypto.randomUUID(), role: "vema", text: GO_AHEAD });
+      } else if (outcome.kind === "append") {
+        setDraft((d) => (d ? { ...d, text: joinWithFollowup(d.text, outcome.text) } : d));
+        pushTurn({ id: crypto.randomUUID(), role: "vema", text: `${ADDED_TO_COMPLAINT} Press Submit complaint to file it.` });
+      } else if (outcome.kind === "answer") {
+        pushTurn({ id: crypto.randomUUID(), role: "vema", text: `${outcome.reply} Your complaint is ready below — press Submit complaint to file it.` });
+      } else {
+        pushTurn({ id: crypto.randomUUID(), role: "vema", text: registerOffTopic().message });
+      }
+      return;
+    }
+
+    const routed = await routeMessage(text);
+    if (routed?.offTopic) {
+      pushTurn({ id: crypto.randomUUID(), role: "customer", text });
+      pushTurn({ id: crypto.randomUUID(), role: "vema", text: registerOffTopic().message });
+      return;
+    }
+    const directReply = routed?.reply ?? null;
     if (directReply !== null) {
       // A question or smalltalk, not a complaint — answer directly, skip
       // the review-before-submit panel entirely (nothing was ever staged,
@@ -764,7 +919,7 @@ const CustomerPortal = () => {
       setRouting(false);
       if (!preview.in_scope) {
         pushTurn({ id: crypto.randomUUID(), role: "customer", text });
-        pushTurn({ id: crypto.randomUUID(), role: "vema", text: pick(OUT_OF_SCOPE) });
+        pushTurn({ id: crypto.randomUUID(), role: "vema", text: registerOffTopic().message });
         return;
       }
     } catch {
@@ -772,9 +927,13 @@ const CustomerPortal = () => {
     }
 
     setDraft({ text, source: "chat" });
+    pushTurn({ id: crypto.randomUUID(), role: "customer", text });
+    pushTurn({ id: crypto.randomUUID(), role: "vema", text: ANYTHING_ELSE_BEFORE_FILING + ANYTHING_ELSE_CHAT_HINT });
   };
 
-  const confirmDraft = async () => {
+  // echoCustomer=false when the customer's words are already in the
+  // conversation (a typed chat complaint is shown as soon as it's staged).
+  const confirmDraft = async (echoCustomer = true) => {
     if (!draft) return;
     const text = draft.text.trim();
     if (!text) {
@@ -784,9 +943,10 @@ const CustomerPortal = () => {
     const wasOnCall = callActive;
     if (wasOnCall) cancelActiveCallLoop();
     setSubmittingDraft(true);
-    pushTurn({ id: crypto.randomUUID(), role: "customer", text });
+    if (echoCustomer && draft.source !== "chat") pushTurn({ id: crypto.randomUUID(), role: "customer", text });
     try {
       const result = await doSubmit(text, draft.source);
+      offTopicStrikesRef.current = 0;
       pushTurn({
         id: crypto.randomUUID(), role: "vema", text: result.replyText,
         ticketCode: result.ticketCode, severity: result.classification?.severity,
@@ -832,7 +992,8 @@ const CustomerPortal = () => {
     }
   };
 
-  const inputsDisabled = recording || transcribing || !!draft || submittingDraft || routing || callActive;
+  const inputsDisabled = recording || transcribing || submittingDraft || routing || callActive || !!lockedUntil
+    || (!!draft && draft.source !== "chat");
 
   const orbState: OrbState = speaking
     ? "speaking"
@@ -999,7 +1160,7 @@ const CustomerPortal = () => {
               />
               <div className="flex items-center gap-2 mt-2 flex-wrap">
                 <button
-                  onClick={confirmDraft}
+                  onClick={() => confirmDraft()}
                   disabled={!draft.text.trim() || submittingDraft}
                   className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-sm font-medium disabled:opacity-40"
                 >
@@ -1027,9 +1188,15 @@ const CustomerPortal = () => {
           )}
 
           {/* Input bar — typed complaints, or start the voice call */}
-          {!draft && !callActive && (
+          {lockedUntil && (
+            <div className="flex-shrink-0 border-t border-border p-4 text-sm text-muted-foreground text-center">
+              VEMA ended this session. You can start a new conversation at{" "}
+              {new Date(lockedUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.
+            </div>
+          )}
+          {!lockedUntil && (!draft || draft.source === "chat") && !callActive && (
             <div className="flex-shrink-0 border-t border-border p-4 flex items-center gap-2">
-              {micSupported && (
+              {micSupported && !draft && (
                 <button
                   onClick={startCall}
                   disabled={submittingDraft}
@@ -1044,7 +1211,7 @@ const CustomerPortal = () => {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && stageChatDraft()}
-                placeholder="Describe your complaint…"
+                placeholder={draft ? "Anything else? Type it here, or press Submit complaint" : "Describe your complaint…"}
                 disabled={inputsDisabled}
                 className="flex-1 px-4 py-2.5 rounded-full bg-muted/50 border border-border text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 text-sm disabled:opacity-60"
               />

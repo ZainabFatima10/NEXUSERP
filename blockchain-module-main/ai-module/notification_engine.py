@@ -89,6 +89,15 @@ EVENT_META = {
     "contract.cancelled":                              {"category": "Shipments", "severity": "warning", "recipients": ["$orderer", "procurement_manager"], "email": True},
     "dispute.resolved":                                {"category": "Shipments", "severity": "info", "recipients": ["$orderer"], "email": True},
 
+    # Complaint tickets (vema_orchestrator / reminder_scheduler). Small and
+    # medium go to Customer Representatives only, critical to reps and admins.
+    "complaint.new":                   {"category": "User Complaints", "severity": "warning", "requires_action": True, "action_label": "Review", "recipients": ["customer_rep"]},
+    "complaint.critical":              {"category": "User Complaints", "severity": "critical", "requires_action": True, "action_label": "Review", "recipients": ["customer_rep", "admin"], "email": True},
+    "complaint.escalated_admin":       {"category": "User Complaints", "severity": "warning", "requires_action": True, "action_label": "Review", "recipients": ["admin"], "email": True},
+    "complaint.escalated_admin_critical": {"category": "User Complaints", "severity": "critical", "requires_action": True, "action_label": "Review", "recipients": ["admin"], "email": True},
+    "complaint.reminder":              {"category": "User Complaints", "severity": "warning", "requires_action": True, "action_label": "Review", "recipients": ["$roles"]},
+    "complaint.reminder_critical":     {"category": "User Complaints", "severity": "critical", "requires_action": True, "action_label": "Review", "recipients": ["$roles"]},
+
     "chain.unreachable":                                 {"category": "System", "severity": "warning", "recipients": ["admin"]},
 }
 
@@ -103,6 +112,12 @@ def _resolve_recipients(db: Session, event_type: str, ctx: dict) -> list:
         elif r == "$actor":
             if ctx.get("actor_user_id"):
                 out.add(str(ctx["actor_user_id"]))
+        elif r == "$roles":
+            for role in ctx.get("roles", []):
+                rows = db.execute(
+                    text("SELECT id FROM users WHERE role = :r AND is_active = TRUE"), {"r": role}
+                ).scalars().all()
+                out.update(str(u) for u in rows)
         else:
             rows = db.execute(
                 text("SELECT id FROM users WHERE role = :r AND is_active = TRUE"), {"r": r}

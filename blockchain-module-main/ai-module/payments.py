@@ -317,17 +317,24 @@ def release_payout(db: Session, order_id: str, actor_user_id: str = None) -> dic
     try:
         destination = get_vendor_payout_destination(db, order["vendor_id"])
     except VendorPayoutAccountMissing as e:
-        db.execute(text("UPDATE vendor_orders SET payout_status = 'Failed', updated_at = NOW() WHERE id = :id"), {"id": order_id})
-        _log_txn(db, order_id, "payout", amount, "Failed", note=str(e), actor_user_id=actor_user_id)
-        notify(
-            db, "payment.failed", {"orderer_user_id": order["orderer_user_id"]},
-            title=f"Vendor Payout Blocked — {order['order_code']}",
-            body=f"{order['vendor_name']} has no verified payout account on file, so PKR {amount:,.2f} could not "
-                 f"be paid out for {order['order_code']}. Verify a payout account under Vendor Applications, then retry.",
-            entity_type="vendor_order", entity_id=str(order_id), action_path="/payments",
-            metadata={"order_id": str(order_id)},
-        )
-        return {"status": "Failed", "payout_ref": None, "error": str(e)}
+        if processor.name == "mock":
+            # Simulated payments: no real money moves, so a vendor without a
+            # verified payout account (e.g. a seeded starter vendor) is paid to a
+            # simulated account instead of blocking the order's completion.
+            destination = {"payout_method": "bank_account", "identifier": f"SIMULATED-{order['order_code']}",
+                           "masked_identifier": "simulated account"}
+        else:
+            db.execute(text("UPDATE vendor_orders SET payout_status = 'Failed', updated_at = NOW() WHERE id = :id"), {"id": order_id})
+            _log_txn(db, order_id, "payout", amount, "Failed", note=str(e), actor_user_id=actor_user_id)
+            notify(
+                db, "payment.failed", {"orderer_user_id": order["orderer_user_id"]},
+                title=f"Vendor Payout Blocked — {order['order_code']}",
+                body=f"{order['vendor_name']} has no verified payout account on file, so PKR {amount:,.2f} could not "
+                     f"be paid out for {order['order_code']}. Verify a payout account under Vendor Applications, then retry.",
+                entity_type="vendor_order", entity_id=str(order_id), action_path="/payments",
+                metadata={"order_id": str(order_id)},
+            )
+            return {"status": "Failed", "payout_ref": None, "error": str(e)}
 
     vendor = {"name": order["vendor_name"], "bank_iban": destination["identifier"]}
     result = processor.payout(order["order_code"], amount, order["currency"], vendor)
@@ -382,9 +389,13 @@ def process_due_payouts(db: Session) -> int:
     ids = db.execute(
         text("""
             SELECT id FROM vendor_orders
-            WHERE payout_status = 'Scheduled' AND payment_status = 'Captured' AND payout_due_at <= NOW()
+            WHERE (payout_status = 'Scheduled' OR (payout_status = 'Failed' AND :retry_failed))
+              AND payment_status = 'Captured' AND payout_due_at <= NOW()
             ORDER BY payout_due_at ASC LIMIT 50
-        """)
+        """),
+        # Simulated payouts can't fail for lack of a payout account any more
+        # (see release_payout), so retry ones that failed that way earlier.
+        {"retry_failed": processor.name == "mock"},
     ).scalars().all()
     for oid in ids:
         release_payout(db, str(oid))

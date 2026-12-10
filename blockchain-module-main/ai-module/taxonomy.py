@@ -176,7 +176,10 @@ SUBTYPE_SEVERITY_OVERRIDES = {
     "bill not received": SMALL,
 }
 
+# How often an unresolved ticket reminds the Customer Representatives (and,
+# for critical or admin-escalated tickets, the admins too).
 REMINDER_INTERVAL_MINUTES = {
+    SMALL: 45,
     MEDIUM: 30,
     CRITICAL: 15,
 }

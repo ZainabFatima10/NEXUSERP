@@ -20,7 +20,7 @@ from database import get_db
 from rbac import require_role, get_current_user, ROLE_ADMIN, ROLE_CUSTOMER_REP
 from rag.retrieval import retrieve
 from rag.generation import generate_answer
-from rag.intent import classify_intent, COMPLAINT_INTENT, QUESTION_INTENT, SMALLTALK_INTENT
+from rag.intent import classify_intent, COMPLAINT_INTENT, QUESTION_INTENT, SMALLTALK_INTENT, is_electricity_related
 from rag.vector_store import store
 from rag.ingest import ingest_file
 from rag.category_kb import rebuild_category_kb
@@ -34,6 +34,18 @@ _staff = Depends(require_role(ROLE_CUSTOMER_REP))  # implicitly includes admin, 
 class RagQueryRequest(BaseModel):
     question: str
     category: Optional[str] = None
+
+
+OFF_KB_REPLY = (
+    "I'm sorry, I don't have information on that. I can answer questions about your electricity "
+    "service that I've been trained on, or log a complaint so a representative can help. Would you "
+    "like to file a complaint?"
+)
+OFF_TOPIC_REPLY = (
+    "I'm sorry, I can only help with electricity-related matters such as power outages, billing, "
+    "meters and new connections. For anything else, please contact the relevant service. Is there "
+    "an electricity issue I can help you with?"
+)
 
 
 @router.post("/query")
@@ -63,6 +75,15 @@ def rag_query(req: RagQueryRequest, user: dict = Depends(get_current_user), db: 
 
     results = retrieve(db, question, doc_type="qa", category=req.category)
     answer = generate_answer(question, results)
+    if not answer.get("grounded"):
+        # Not in VEMA's knowledge base: never answered from general knowledge.
+        # A non-electricity question is declined and redirected, and counts
+        # toward the portal's off-topic limit (it ends the session after a few).
+        if is_electricity_related(question):
+            answer["reply"] = OFF_KB_REPLY
+        else:
+            answer["reply"] = OFF_TOPIC_REPLY
+            answer["off_topic"] = True
     return {**answer, "intent": intent}
 
 

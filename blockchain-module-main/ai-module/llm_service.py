@@ -15,6 +15,7 @@ from typing import Optional
 
 from taxonomy import TAXONOMY, default_severity_for, all_categories, subtypes_for
 from echo_guard import strip_echo
+from rag.intent import is_electricity_related
 from llm_client import chat_text, chat_json, is_available
 
 LLM_AVAILABLE = is_available()
@@ -176,12 +177,14 @@ def classify_complaint(text: str) -> dict:
     """
     if not LLM_AVAILABLE:
         result = _keyword_classify(text)
+        result["in_scope"] = result["in_scope"] and is_electricity_related(text)
         result["followup_question"] = None  # deciding what's *missing* needs real language
         return result                        # understanding, not a keyword match — dev-mode skips it
 
     parsed = chat_json(_CLASSIFY_SYSTEM_PROMPT, text, temperature=0.1)
     if parsed is None:
         result = _keyword_classify(text)
+        result["in_scope"] = result["in_scope"] and is_electricity_related(text)
         result["followup_question"] = None
         return result
 

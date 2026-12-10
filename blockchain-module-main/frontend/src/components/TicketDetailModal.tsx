@@ -32,9 +32,10 @@ interface Props {
   ticketId: string;
   onClose: () => void;
   onUpdated: () => void;
+  canEscalate?: boolean; // false for admins: the ticket is already theirs
 }
 
-const TicketDetailModal = ({ ticketId, onClose, onUpdated }: Props) => {
+const TicketDetailModal = ({ ticketId, onClose, onUpdated, canEscalate = true }: Props) => {
   const { toast } = useToast();
   const [ticket, setTicket] = useState<Complaint | null>(null);
   const [events, setEvents] = useState<ComplaintEvent[]>([]);
@@ -127,7 +128,7 @@ const TicketDetailModal = ({ ticketId, onClose, onUpdated }: Props) => {
             {ticket.status === "escalated" && ticket.next_reminder_due && (
               <div className="px-5 py-2.5 bg-warning/5 border-b border-warning/20 flex items-center gap-2 text-xs text-warning flex-shrink-0">
                 <Bell size={13} />
-                Next CR reminder due {minutesUntil(ticket.next_reminder_due) <= 0
+                Next reminder due {minutesUntil(ticket.next_reminder_due) <= 0
                   ? "now"
                   : `in ${minutesUntil(ticket.next_reminder_due)} min`} · {ticket.reminder_count} sent so far
               </div>
@@ -185,12 +186,14 @@ const TicketDetailModal = ({ ticketId, onClose, onUpdated }: Props) => {
                     />
                     <FieldError message={resolutionError} />
                     <div className="flex gap-2">
+                      {canEscalate && (
                       <button
                         onClick={() => setShowEscalate(true)}
                         className="flex-1 py-2 text-sm font-medium border border-destructive/30 text-destructive rounded-lg flex items-center justify-center gap-1.5"
                       >
                         <ArrowUpCircle size={14} /> Escalate to Admin
                       </button>
+                      )}
                       <button
                         onClick={handleResolve}
                         disabled={saving || !resolution.trim()}

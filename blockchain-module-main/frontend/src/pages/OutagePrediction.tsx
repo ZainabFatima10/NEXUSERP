@@ -23,6 +23,7 @@ const OutagePrediction = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [forecast, setForecast] = useState<ForecastDay[]>([]);
   const [generatedAt, setGeneratedAt] = useState<string | null>(null);
+  const [weatherSource, setWeatherSource] = useState<string | null>(null);
   const [selectedIdx, setSelectedIdx] = useState(0);
 
   const load = async () => {
@@ -30,6 +31,7 @@ const OutagePrediction = () => {
       const res = await getOutageForecast();
       setForecast(res.forecast);
       setGeneratedAt(res.generated_at);
+      setWeatherSource(res.weather_source ?? null);
     } catch (e: unknown) {
       toast({ title: "Failed to load forecast", description: String(e), variant: "destructive" });
     } finally {
@@ -64,6 +66,9 @@ const OutagePrediction = () => {
           <p className="text-muted-foreground text-sm mt-1">
             AI-powered 7-day outage probability forecast, refreshed as new weather data arrives.
           </p>
+          {weatherSource && (
+            <p className="text-xs text-muted-foreground mt-1">Weather: {weatherSource}</p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -100,7 +105,10 @@ const OutagePrediction = () => {
               }`}
             >
               <p className="text-xs font-medium text-muted-foreground">{day}</p>
-              <p className="text-[11px] text-muted-foreground/70 mb-2">{date}</p>
+              <p className="text-[11px] text-muted-foreground/70">{date}</p>
+              <p className="text-[10px] text-muted-foreground mb-2 truncate" title={f.weather_summary}>
+                {f.weather_summary && f.weather_summary !== "—" ? f.weather_summary : "\u00a0"}
+              </p>
               <p className="text-2xl font-heading font-bold">{Math.round(f.outage_probability)}%</p>
               <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full mt-2 ${style.badge}`}>
                 {f.risk_level}
@@ -138,7 +146,21 @@ const OutagePrediction = () => {
               <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 <MapPin size={13} /> Affected Grid Areas
               </div>
-              {selected.affected_zones.length > 0 ? (
+              {selected.affected_areas && selected.affected_areas.length > 0 ? (
+                <ul className="space-y-2">
+                  {selected.affected_areas.map((a) => (
+                    <li key={a.area} className="text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium">{a.area}</span>
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${riskStyles[a.risk_level]?.badge}`}>
+                          {Math.round(a.risk_pct)}%
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{a.reason}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : selected.affected_zones.length > 0 ? (
                 <div className="flex flex-wrap gap-1.5">
                   {selected.affected_zones.map((z) => (
                     <span key={z} className="text-xs font-mono px-2 py-1 rounded-md bg-muted text-foreground">
@@ -147,7 +169,7 @@ const OutagePrediction = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground">No zones currently flagged.</p>
+                <p className="text-xs text-muted-foreground">No areas flagged — outage risk is low across the grid.</p>
               )}
             </div>
 
@@ -183,7 +205,20 @@ const OutagePrediction = () => {
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-5 pt-4 border-t border-border">
             <Clock size={12} />
             Projected demand: {selected.demand_kwh.toLocaleString()} kWh
+            {selected.temp_max_c != null && selected.temp_min_c != null && (
+              <span className="ml-3">
+                · {Math.round(selected.temp_min_c)}–{Math.round(selected.temp_max_c)}°C
+                {selected.rainfall_mm != null && ` · ${selected.rainfall_mm} mm rain`}
+                {selected.wind_gust_kmh != null && ` · gusts ${Math.round(selected.wind_gust_kmh)} km/h`}
+              </span>
+            )}
           </div>
+          {selected.model_probability != null && selected.weather_hazard != null && (
+            <p className="text-[11px] text-muted-foreground mt-2">
+              Grid model {Math.round(selected.model_probability)}% · weather hazard {Math.round(selected.weather_hazard)}%,
+              combined as independent risks.
+            </p>
+          )}
         </div>
       )}
     </div>

@@ -28,14 +28,15 @@ three integrations are optional — each has an offline fallback (see
 |---|---|
 | **NLU classification** into 8 categories + subtype + severity — Mistral when `MISTRAL_API_KEY` is set, deterministic keyword classifier otherwise | ✅ working |
 | **Three-tier severity** (`small` / `medium` / `critical`) from taxonomy defaults with per-subtype overrides | ✅ working |
-| **Auto-resolution attempt** for `small` / `medium`; `critical` skips straight to a representative | ✅ working |
+| **Routing**: `small` / `medium` go to Customer Representatives, `critical` to Representatives **and** Admin. Every ticket waits for a person to resolve it | ✅ working |
 
 ### Representative handling
 
 | Capability | State |
 |---|---|
-| **Escalation** with a role notification to every Customer Representative | ✅ working |
-| **Reminder cadence** while `escalated` — every 15 min (critical) / 30 min (medium), background scheduler ticking each minute | ✅ working |
+| **New-ticket notification** with a **Review** button that opens the ticket (Ticket Log for reps, Complaints for admins) | ✅ working |
+| **Reminder cadence** while unresolved — every 15 min (critical) / 30 min (medium) / 45 min (small) to reps; critical and admin-escalated tickets remind admins too | ✅ working |
+| **Escalate to Admin** (any severity) notifies the admins and adds them to the ticket's reminders | ✅ working |
 | **CR dashboard** (tickets ordered by SLA pressure) + **full ticket log** with sort (`recent` / `priority`) and filters | ✅ working |
 | **Ticket detail** with the complete conversation + system-event history; **Resolve** (with note) or **Escalate to Admin** | ✅ working |
 | **Log a complaint manually** — representative records a walk-in / phone-in on the customer's behalf | ✅ working |
@@ -57,41 +58,42 @@ flowchart LR
     T --> R["Review & confirm<br/>edit / re-record / discard"]
     R --> CL["Classify<br/>Mistral, else keyword"]
     CL --> S["Severity"]
-    S -->|small, medium| AR["Auto-resolve"]
-    S -->|medium, critical| ES["Escalate to CR"]
-    AR --> RE["Reply + resolution email"]
-    ES --> RE
+    S -->|small, medium| ES["Customer Representatives"]
+    S -->|critical| EA["Representatives + Admin"]
+    ES --> RE["Reply now, resolution email later"]
+    EA --> RE
 ```
 
 Both channels converge on a customer-confirmed review step — **no ticket
 exists until the customer presses Submit**. Classification assigns a
-category and severity tier; the tier decides whether VEMA attempts a
-resolution or escalates. Every step is written to the ticket's event log
+category and severity tier; the tier decides who is notified and how often
+they are reminded. Before filing, VEMA asks once more "Is there anything
+else I can help you with?". It only answers questions from its knowledge
+base, declines anything not about electricity with a redirect, and ends the
+session (for 5 minutes) after 3 off-topic messages. Every step is written to the ticket's event log
 (`complaint_events`).
 
 ## Severity routing
 
 ```mermaid
 flowchart LR
-    SM["small"] --> SMA["Attempt resolution"] --> SMR["Auto-resolved<br/>never reaches a CR"]
-    MD["medium"] --> MDA["Attempt resolution"]
-    MDA -->|resolved| MDR["Auto-resolved"]
-    MDA -->|inconclusive| MDE["Escalate to CR<br/>remind every 30 min"]
-    CRI["critical"] -->|"immediately, no attempt"| CRE["Escalate to CR<br/>remind every 15 min"]
+    SM["small"] --> SMR["Customer Representatives<br/>remind every 45 min"]
+    MD["medium"] --> MDE["Customer Representatives<br/>remind every 30 min"]
+    CRI["critical"] --> CRE["Representatives + Admin<br/>remind both every 15 min"]
+    SMR -->|"Escalate to Admin"| AD["Admin notified<br/>and reminded too"]
+    MDE -->|"Escalate to Admin"| AD
 ```
 
 Severity comes from taxonomy defaults, with specific subtypes overriding
 their category (e.g. `wrongful disconnection` is critical even though its
-category default is medium). A `small` ticket is **always** closed by the
-system — if the classifier can't produce a confident resolution it still
-closes with a generic acknowledgement rather than bothering a
-representative.
+category default is medium). Admins only hear about a small or medium
+ticket when a representative clicks **Escalate to Admin**.
 
 | Tier | Default categories | Path | Reminder |
 |---|---|---|---|
-| 🟢 `small` | Billing, Customer Service | Auto-resolved, always | — |
-| 🟡 `medium` | Meter, New Connection, Payment & Refund | Try auto-resolve, else escalate | every 30 min |
-| 🔴 `critical` | Power Supply, Infrastructure, Fraud/Theft | Escalate immediately | every 15 min |
+| 🟢 `small` | Billing, Customer Service | Customer Representatives | every 45 min |
+| 🟡 `medium` | Meter, New Connection, Payment & Refund | Customer Representatives | every 30 min |
+| 🔴 `critical` | Power Supply, Infrastructure, Fraud/Theft | Representatives + Admin | every 15 min (both) |
 
 ## Customer Portal
 

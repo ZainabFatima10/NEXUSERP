@@ -71,3 +71,24 @@ def classify_intent(text: str) -> str:
     parsed = chat_json(_INTENT_SYSTEM_PROMPT, text, temperature=0.0)
     intent = parsed.get("intent") if parsed else None
     return intent if intent in VALID_INTENTS else _keyword_intent(text)
+
+
+# Words that place a message within this DISCO's electricity service. Used to
+# tell "a question about electricity VEMA has no answer for" apart from "a
+# question about something else entirely" without spending an LLM call.
+_ELECTRICITY_WORDS = (
+    "electric", "electricity", "power", "bijli", "light", "load shedding", "load-shedding", "loadshedding",
+    "outage", "voltage", "meter", "bill", "billing", "tariff", "unit", "units", "kwh", "connection",
+    "disconnect", "reconnect", "transformer", "wire", "wiring", "pole", "line", "lines", "spark", "shock",
+    "current", "supply", "iesco", "disco", "wapda", "lesco", "kesc", "k-electric", "fesco", "gepco",
+    "mepco", "pesco", "hesco", "sepco", "qesco", "solar", "net metering", "generator", "ups", "fuse",
+    "breaker", "trip", "surcharge", "fpa", "fuel adjustment", "refund", "payment", "complaint", "ticket",
+    "lineman", "feeder", "grid", "substation", "blackout", "short circuit", "earthing",
+    "dark", "fan", "fans", "bulb", "socket", "switch", "appliance", "tamper", "theft", "kunda",
+)
+
+
+def is_electricity_related(text: str) -> bool:
+    import re
+    lower = f" {re.sub(r'[^a-z0-9\s-]', ' ', text.lower())} "
+    return any(f" {w}" in lower for w in _ELECTRICITY_WORDS)

@@ -567,11 +567,30 @@ export interface ForecastDay {
   outage_probability: number;
   risk_level: "Low" | "Medium" | "High";
   affected_zones: string[];
+  affected_areas?: AffectedArea[];
   weather_factors: string[];
   recommended_actions: string[];
+  model_probability?: number;
+  weather_hazard?: number;
+  weather_source?: "live" | "seasonal_fallback";
+  weather_summary?: string;
+  temp_c?: number;
+  temp_max_c?: number | null;
+  temp_min_c?: number | null;
+  rainfall_mm?: number;
+  rain_chance_pct?: number | null;
+  wind_gust_kmh?: number | null;
+}
+export interface AffectedArea {
+  area: string;
+  risk_pct: number;
+  risk_level: "Low" | "Medium" | "High";
+  reason: string;
 }
 export interface ForecastResponse {
   generated_at: string;
+  weather_source?: string;
+  model?: string;
   forecast: ForecastDay[];
 }
 export const getOutageForecast = () =>
@@ -771,6 +790,7 @@ export interface RagQueryResponse {
   reply: string;
   intent: "complaint_intake" | "information_question" | "smalltalk";
   grounded: boolean;
+  off_topic?: boolean; // not about electricity at all — counts toward the portal's off-topic limit
   sources: string[];
   retrieval_scores: number[];
 }

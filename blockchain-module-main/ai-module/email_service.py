@@ -633,6 +633,61 @@ def send_vendor_order_status_checkin_email(
     return _send_to_vendor(vendor_email, f"Quick check-in — what's the status of order {order_code}?", html)
 
 
+def _vendor_notice_html(kicker: str, banner: str, banner_colors: tuple, vendor_name: str, paragraphs: list) -> str:
+    bg, bd, fg = banner_colors
+    body = "".join(f'<p style="color:#333;line-height:1.6;">{p}</p>' for p in paragraphs)
+    return f"""
+    <!DOCTYPE html><html><body style="font-family:DM Sans,Arial,sans-serif;background:#f4f7fb;padding:32px;">
+    <div style="max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;
+                box-shadow:0 4px 24px rgba(0,0,0,0.08);">
+      <div style="background:#001F54;padding:24px 32px;">
+        <h2 style="color:#fff;margin:0;font-size:20px;">NEXUS ERP</h2>
+        <p style="color:#a8c4e8;margin:4px 0 0;font-size:13px;">PowerGrid Optimizer · {kicker}</p>
+      </div>
+      <div style="padding:32px;">
+        <div style="background:{bg};border:1px solid {bd};border-radius:12px;padding:16px 20px;margin-bottom:24px;">
+          <p style="color:{fg};font-weight:700;margin:0;font-size:15px;">{banner}</p>
+        </div>
+        <p style="color:#333;">Dear <b>{html_lib.escape(vendor_name)}</b>,</p>
+        {body}
+        <p style="color:#888;font-size:12px;line-height:1.5;margin-top:24px;">
+          Payments on NEXUS ERP are simulated for demonstration purposes. No real money is transferred.
+        </p>
+        <p style="color:#aaa;font-size:11px;">This is an automated notice. No action is needed from you.</p>
+      </div>
+    </div></body></html>
+    """
+
+
+def send_vendor_order_arrived_email(
+    vendor_email: str, vendor_name: str, order_code: str, destination: str, confirmed_by: str, arrived_at: str,
+) -> bool:
+    """The orderer confirmed the delivery arrived. Inspection follows."""
+    html = _vendor_notice_html("Delivery Update", "Delivery Arrived", ("#eef4fc", "#c9dcf5", "#0b4ea2"), vendor_name, [
+        f"Your delivery for order <b>{order_code}</b> has arrived at <b>{html_lib.escape(destination)}</b> "
+        f"and was confirmed by {html_lib.escape(confirmed_by)} on {arrived_at}.",
+        "Our team is now inspecting the items against the order. Once receipt is approved, the smart "
+        "contract executes and we will email you about the payment.",
+    ])
+    return _send_to_vendor(vendor_email, f"Order {order_code} — delivery arrived", html)
+
+
+def send_vendor_order_payment_scheduled_email(
+    vendor_email: str, vendor_name: str, order_code: str, amount: float, currency: str,
+    cooldown_hours: int, payout_due: str,
+) -> bool:
+    """Receipt approved and payment captured. The payout follows the cooldown."""
+    html = _vendor_notice_html("Payment Update", "Receipt Approved — Payment Scheduled",
+                               ("#f0f9f4", "#cdeedb", "#2e7d5e"), vendor_name, [
+        f"Receipt of order <b>{order_code}</b> has been approved and the smart contract has executed. "
+        "The order total is held in escrow.",
+        f"Your payment of <b>{currency} {amount:,.2f}</b> will be released after the {cooldown_hours}-hour "
+        f"cooldown period, on <b>{payout_due}</b>. We will email you again once it has been released and "
+        "the order is complete.",
+    ])
+    return _send_to_vendor(vendor_email, f"Order {order_code} — receipt approved, payment scheduled", html)
+
+
 def send_vendor_order_payment_released_email(
     vendor_email: str,
     vendor_name: str,
@@ -641,32 +696,17 @@ def send_vendor_order_payment_released_email(
     currency: str,
     payout_ref: str = None,
 ) -> bool:
-    """Sent when the vendor payout is made (after the contract executes and
-    the settlement window elapses). total_amount is the vendor's payout."""
-    html = f"""
-    <!DOCTYPE html><html><body style="font-family:DM Sans,Arial,sans-serif;background:#f4f7fb;padding:32px;">
-    <div style="max-width:560px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;
-                box-shadow:0 4px 24px rgba(0,0,0,0.08);">
-      <div style="background:#001F54;padding:24px 32px;">
-        <h2 style="color:#fff;margin:0;font-size:20px;">Payment Released — Order {order_code}</h2>
-        <p style="color:#a8c4e8;margin:4px 0 0;font-size:13px;">NEXUS ERP · Payment Confirmation</p>
-      </div>
-      <div style="padding:32px;">
-        <div style="background:#f0f9f4;border:1px solid #cdeedb;border-radius:12px;padding:16px 20px;margin-bottom:24px;">
-          <p style="color:#2e7d5e;font-weight:700;margin:0;font-size:15px;">Receipt Approved — Payment Released</p>
-        </div>
-        <p style="color:#333;">Dear <b>{vendor_name}</b>,</p>
-        <p style="color:#555;line-height:1.6;">
-          The orderer has confirmed and approved receipt of order <b>{order_code}</b>. The smart
-          contract has executed and a payment of <b>{currency} {total_amount:,.2f}</b> has been transferred
-          to the bank account (IBAN) you registered with us.
-        </p>
-        {f'<p style="color:#555;font-size:13px;">Payment reference: <b>{payout_ref}</b></p>' if payout_ref else ''}
-        <p style="color:#aaa;font-size:11px;">This is an automated confirmation — no further action is needed.</p>
-      </div>
-    </div></body></html>
-    """
-    return _send_to_vendor(vendor_email, f"Order {order_code} — payment released", html)
+    """The last email of an order: the cooldown has passed, the vendor payout
+    is made and the order is complete. total_amount is the vendor's payout."""
+    html = _vendor_notice_html("Order Complete", "Order Complete — Final Payment Released",
+                               ("#f0f9f4", "#cdeedb", "#2e7d5e"), vendor_name, [
+        f"The cooldown period for order <b>{order_code}</b> has ended and the order is now complete.",
+        f"The final payment of <b>{currency} {total_amount:,.2f}</b> has been released to your registered "
+        "payout account.",
+        *([f"Payment reference: <b>{html_lib.escape(payout_ref)}</b>"] if payout_ref else []),
+        "Thank you for supplying NEXUS ERP.",
+    ])
+    return _send_to_vendor(vendor_email, f"Order {order_code} complete — final payment released", html)
 
 
 def _vendor_order_items_table(items: list, currency: str) -> str:

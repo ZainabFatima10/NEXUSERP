@@ -34,6 +34,8 @@ N8N_VENDOR_ORDER_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_WEBHOOK_URL", "vendor-orde
 N8N_VENDOR_ORDER_SHIPMENT_LINK_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_SHIPMENT_LINK_WEBHOOK_URL", "vendor-order-shipment-link")
 N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL", "vendor-order-payment-released")
 N8N_VENDOR_ORDER_STATUS_CHECKIN_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_STATUS_CHECKIN_WEBHOOK_URL", "vendor-order-status-checkin")
+N8N_VENDOR_ORDER_ARRIVED_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_ARRIVED_WEBHOOK_URL", "vendor-order-arrived")
+N8N_VENDOR_ORDER_PAYMENT_SCHEDULED_WEBHOOK_URL = _url("N8N_VENDOR_ORDER_PAYMENT_SCHEDULED_WEBHOOK_URL", "vendor-order-payment-scheduled")
 
 
 def _post_webhook(url: str, payload: dict, *, dev_message: str) -> dict:
@@ -255,16 +257,66 @@ def trigger_vendor_order_status_checkin_email(
     )
 
 
+def _pkt(ts) -> str:
+    """A timestamp as Pakistan time, e.g. '11 Dec 2026, 11:24 AM PKT'."""
+    from datetime import datetime, timedelta, timezone
+    if ts is None:
+        ts = datetime.now(timezone.utc)
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return ts.astimezone(timezone(timedelta(hours=5))).strftime("%d %b %Y, %I:%M %p PKT")
+
+
+def trigger_vendor_order_arrived_email(order: dict, confirmed_by: str) -> dict:
+    """Step 1 of the vendor's closing emails: the orderer (or an admin for
+    them) confirmed the delivery arrived. Inspection and approval follow."""
+    arrived_at = _pkt(None)
+    payload = {
+        "order_id": order["id"], "order_code": order["order_code"], "vendor_name": order["vendor_name"],
+        "vendor_email": email_service.vendor_recipient(order["vendor_email"]),
+        "destination": order.get("destination_name") or "the delivery site",
+        "confirmed_by": confirmed_by, "arrived_at": arrived_at,
+    }
+    return _workflow_or_direct(
+        N8N_VENDOR_ORDER_ARRIVED_WEBHOOK_URL, payload,
+        f"[n8n not configured] delivery arrived {order['order_code']}",
+        lambda: email_service.send_vendor_order_arrived_email(
+            order["vendor_email"], order["vendor_name"], order["order_code"],
+            payload["destination"], confirmed_by, arrived_at,
+        ),
+    )
+
+
+def trigger_vendor_order_payment_scheduled_email(order: dict, cooldown_hours: int) -> dict:
+    """Step 2: receipt approved, contract executed, payment captured. The
+    vendor is paid once the settlement cooldown (payout_due_at) has passed."""
+    payout = float(order.get("vendor_payout_amount") or order["subtotal"])
+    due = _pkt(order.get("payout_due_at"))
+    payload = {
+        "order_id": order["id"], "order_code": order["order_code"], "vendor_name": order["vendor_name"],
+        "vendor_email": email_service.vendor_recipient(order["vendor_email"]),
+        "currency": "PKR", "total_amount": payout, "amount_display": f"{payout:,.2f}",
+        "cooldown_hours": cooldown_hours, "payout_due_display": due,
+    }
+    return _workflow_or_direct(
+        N8N_VENDOR_ORDER_PAYMENT_SCHEDULED_WEBHOOK_URL, payload,
+        f"[n8n not configured] payment scheduled {order['order_code']} for {due}",
+        lambda: email_service.send_vendor_order_payment_scheduled_email(
+            order["vendor_email"], order["vendor_name"], order["order_code"], payout, "PKR", cooldown_hours, due,
+        ),
+    )
+
+
 def trigger_vendor_order_payment_released_email(order: dict) -> dict:
-    """Sent when the vendor payout is actually made (payments.release_payout
-    — after the contract executes and the settlement window elapses), not
-    at approval time — so the vendor is only ever told money is on its way
-    once it really is. Amount is the vendor's payout (subtotal), in PKR."""
+    """Step 3, the last one: sent when the vendor payout is actually made
+    (payments.release_payout, once the cooldown has passed). The order is
+    complete. Amount is the vendor's payout (subtotal), in PKR."""
     payout = float(order.get("vendor_payout_amount") or order["subtotal"])
     payload = {
         "order_id": order["id"], "order_code": order["order_code"], "vendor_name": order["vendor_name"],
         "vendor_email": email_service.vendor_recipient(order["vendor_email"]),
-        "total_amount": payout, "currency": "PKR",
+        "total_amount": payout, "amount_display": f"{payout:,.2f}", "currency": "PKR",
+        "payout_ref": order.get("payout_ref") or "-",
     }
     return _workflow_or_direct(
         N8N_VENDOR_ORDER_PAYMENT_RELEASED_WEBHOOK_URL, payload,

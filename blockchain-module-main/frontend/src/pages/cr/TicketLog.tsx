@@ -2,6 +2,7 @@
 import { EmptyArt } from "@/components/States";
 import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Loader2, Mic, Bell, Ticket as TicketIcon, RefreshCw, Plus, Search } from "lucide-react";
 import { Complaint, getComplaints, getComplaintTaxonomy } from "@/services/api";
 import TicketDetailModal from "@/components/TicketDetailModal";
@@ -36,6 +37,15 @@ const TicketLog = () => {
   const [searchInput, setSearchInput] = useState("");
   const [order, setOrder] = useState<"recent" | "priority">("recent");
   const [selected, setSelected] = useState<string | null>(null);
+  // A notification's Review button links here with ?ticket=<id>: open it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const id = searchParams.get("ticket");
+    if (id) {
+      setSelected(id);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [logging, setLogging] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const firstLoad = useRef(true);

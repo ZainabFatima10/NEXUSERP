@@ -4,11 +4,12 @@ Ties together llm_service (NLU + auto-resolution + chat replies),
 notification_service, and email_service into the three-tier severity
 routing described in Section 5c:
 
-  small    -> auto-resolved by the system, no CR involvement
-  medium   -> auto-resolution attempted first; if it fails, escalate to a
-              CR and remind every 30 minutes until resolved
-  critical -> escalate to a CR immediately, no auto-resolution attempt,
-              remind every 15 minutes until resolved
+  small    -> Customer Representatives, reminded every 45 minutes
+  medium   -> Customer Representatives, reminded every 30 minutes
+  critical -> Customer Representatives AND admins, reminded every 15 minutes
+A rep can "Escalate to Admin" at any severity: the admins are notified and
+get the reminders from then on too. Every ticket waits for a person to
+resolve it (no automatic resolution).
 
 Preserves the existing two-path lifecycle's spirit (auto-resolve vs
 admin_pending) but extends it to three tiers as required.
@@ -20,8 +21,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from llm_service import classify_complaint, attempt_auto_resolution
-from notification_service import notify_role, create_notification
+from llm_service import classify_complaint
+from notification_engine import notify, auto_resolve
 from email_service import send_customer_resolution_email
 from taxonomy import REMINDER_INTERVAL_MINUTES, CRITICAL, MEDIUM, SMALL, code_for
 
@@ -217,32 +218,13 @@ def _find_duplicate_ticket(db: Session, category: str, area: Optional[str], excl
 
 def _route_ticket(db: Session, ticket_id: str, ticket_code: str, severity: str, classification: dict,
                    customer_name: Optional[str], customer_email: Optional[str]) -> dict:
+    # Every ticket goes to the Customer Representatives (critical ones to the
+    # admins too, see _escalate) and stays open until a person resolves it.
     if severity == CRITICAL:
-        # No auto-resolution attempt — escalate immediately.
-        _escalate(db, ticket_id, ticket_code, severity, reason="Critical severity — immediate escalation")
-        return {"status": "escalated", "auto_resolved": False}
-
-    # small + medium both attempt auto-resolution first.
-    result = attempt_auto_resolution(classification["category"], classification["subtype"], classification["summary"])
-    if result["resolved"]:
-        _resolve(db, ticket_id, ticket_code, resolution=result["message"], resolved_by=None,
-                 customer_name=customer_name, customer_email=customer_email)
-        return {"status": "auto_resolved", "auto_resolved": True, "resolution": result["message"]}
-
-    if severity == SMALL:
-        # Spec: small tickets are always auto-resolved, no CR involvement.
-        # If the LLM couldn't produce a confident resolution, resolve with a
-        # generic acknowledgement rather than escalating a "small" ticket.
-        fallback_message = (
-            "Thanks for letting us know. This has been logged and forwarded to the "
-            "relevant back-office team for routine follow-up."
-        )
-        _resolve(db, ticket_id, ticket_code, resolution=fallback_message, resolved_by=None,
-                 customer_name=customer_name, customer_email=customer_email)
-        return {"status": "auto_resolved", "auto_resolved": True, "resolution": fallback_message}
-
-    # medium, auto-resolution failed -> escalate with the 30-min cadence.
-    _escalate(db, ticket_id, ticket_code, severity, reason="Automated resolution attempt was inconclusive")
+        reason = "Critical severity — sent to Customer Representatives and Admin"
+    else:
+        reason = f"{severity.capitalize()} severity — sent to Customer Representatives"
+    _escalate(db, ticket_id, ticket_code, severity, reason=reason)
     return {"status": "escalated", "auto_resolved": False}
 
 
@@ -262,13 +244,27 @@ def _escalate(db: Session, ticket_id: str, ticket_code: str, severity: str, reas
         {"by": escalated_by, "minutes": interval, "id": ticket_id},
     )
     _log_event(db, ticket_id, "escalation", "vema" if not escalated_by else "admin", reason)
-    db.commit()
-    notify_role(
-        db, "customer_rep", "User Complaints",
-        f"{'Critical' if severity == 'critical' else 'Escalated'} Ticket — {ticket_code}",
-        f"{reason}. Reminder every {interval} minutes until resolved.",
-        metadata={"ticket_id": ticket_id, "ticket_code": ticket_code, "severity": severity},
+    row = db.execute(text("SELECT title, area FROM complaints WHERE id = :id"), {"id": ticket_id}).mappings().first()
+    title = (row and row["title"]) or "Customer complaint"
+    critical = severity == CRITICAL
+    notify(
+        db, "complaint.critical" if critical else "complaint.new", {},
+        title=f"{'Critical' if critical else 'New ' + severity.capitalize()} Ticket — {ticket_code}",
+        body=f"{title}. {'Needs urgent action. ' if critical else ''}"
+             f"Reminders every {interval} minutes until it's resolved.",
+        **_ticket_link(ticket_id, ticket_code, severity),
     )
+    db.commit()
+
+
+def _ticket_link(ticket_id: str, ticket_code: str, severity: str) -> dict:
+    """notify() kwargs that put a Review button on the notification, opening
+    the ticket (Complaints for admins, Ticket Log for reps)."""
+    return {
+        "entity_type": "complaint", "entity_id": ticket_id,
+        "action_path": f"/complaints?ticket={ticket_id}",
+        "metadata": {"ticket_id": ticket_id, "ticket_code": ticket_code, "severity": severity},
+    }
 
 
 def _resolve(db: Session, ticket_id: str, ticket_code: str, resolution: str, resolved_by: Optional[str],
@@ -284,6 +280,7 @@ def _resolve(db: Session, ticket_id: str, ticket_code: str, resolution: str, res
         {"status": status, "by": resolved_by, "resolution": resolution, "id": ticket_id},
     )
     _log_event(db, ticket_id, "resolution", actor, resolution)
+    auto_resolve(db, "complaint", ticket_id)   # closes the ticket's Review notifications
     db.commit()
     if customer_email:
         send_customer_resolution_email(customer_email, customer_name or "Customer", ticket_code, resolution)
@@ -310,16 +307,21 @@ def cr_escalate_to_admin(db: Session, ticket_id: str, escalated_by_user_id: str,
     row = db.execute(text("SELECT * FROM complaints WHERE id = :id"), {"id": ticket_id}).mappings().first()
     if not row:
         return None
+    if row["status"] in ("resolved", "auto_resolved"):
+        return row["ticket_code"]
     db.execute(
-        text("UPDATE complaints SET escalated_by = :by, updated_at = NOW() WHERE id = :id"),
+        text("UPDATE complaints SET escalated_by = :by, escalated_to_admin_at = NOW(), updated_at = NOW() WHERE id = :id"),
         {"by": escalated_by_user_id, "id": ticket_id},
     )
-    _log_event(db, ticket_id, "escalation", actor, note or "Manually escalated to Admin by a Customer Representative.")
-    db.commit()
-    notify_role(
-        db, "admin", "User Complaints",
-        f"Manually Escalated — {row['ticket_code']}",
-        note or f"A Customer Representative escalated {row['ticket_code']} to Admin.",
-        metadata={"ticket_id": ticket_id, "ticket_code": row["ticket_code"]},
+    _log_event(db, ticket_id, "escalation", actor, note or "Escalated to Admin by a Customer Representative.")
+    critical = row["severity"] == CRITICAL
+    who = actor.split(":", 1)[1] if ":" in actor else "A Customer Representative"
+    title = row["title"] or "Customer complaint"
+    notify(
+        db, "complaint.escalated_admin_critical" if critical else "complaint.escalated_admin", {},
+        title=f"Escalated to Admin — {row['ticket_code']} ({row['severity']})",
+        body=f"{who} escalated {row['ticket_code']}: {title}." + (f" Note: {note}" if note else ""),
+        **_ticket_link(ticket_id, row["ticket_code"], row["severity"]),
     )
+    db.commit()
     return row["ticket_code"]

@@ -36,6 +36,8 @@ from n8n_service import (
     trigger_vendor_order_status_checkin_email,
     trigger_vendor_order_cancelled_email,
     trigger_vendor_order_disputed_email,
+    trigger_vendor_order_arrived_email,
+    trigger_vendor_order_payment_scheduled_email,
 )
 import shipment_chain_service as chain
 import payments
@@ -675,6 +677,17 @@ def _payout_message(order: dict) -> str:
             f"{order['vendor_name']} within {payments.PAYOUT_SETTLEMENT_HOURS}h.")
 
 
+def _email_payment_scheduled(order: dict) -> None:
+    """Tell the vendor the payment is captured and when the payout follows.
+    With no cooldown (PAYOUT_SETTLEMENT_HOURS=0) the payout has already been
+    made and the payment-released email has gone out instead."""
+    if order["payment_status"] == "Captured" and order["payout_status"] in ("Scheduled", "Failed"):
+        try:
+            trigger_vendor_order_payment_scheduled_email(order, payments.PAYOUT_SETTLEMENT_HOURS)
+        except Exception as e:
+            print(f"[WARN] payment-scheduled email failed for {order['order_code']}: {e}")
+
+
 def _is_order_owner(order: dict, user: dict) -> bool:
     # order["orderer_user_id"] comes back from pg8000 as a uuid.UUID object;
     # user["id"] is always a str (JWT claims are string-encoded) — compare
@@ -719,7 +732,8 @@ def confirm_arrival_endpoint(order_id: str, user: dict = Depends(get_current_use
         metadata={"order_id": order_id},
     )
     db.commit()
-    return {"message": "Arrival confirmed.", "chain": chain_result}
+    email = trigger_vendor_order_arrived_email(order, user["name"])
+    return {"message": f"Arrival confirmed. Vendor email {email['status'].lower()}.", "chain": chain_result}
 
 
 @router.post("/api/shipments/{order_id}/approve-receipt")
@@ -763,6 +777,7 @@ def approve_receipt_endpoint(order_id: str, user: dict = Depends(get_current_use
         metadata={"order_id": order_id},
     )
     db.commit()
+    _email_payment_scheduled(order)
     return {"message": _payout_message(order), "chain": chain_result}
 
 
@@ -859,6 +874,8 @@ def resolve_dispute_endpoint(order_id: str, req: ResolveDisputeRequest, user: di
         metadata={"order_id": order_id},
     )
     db.commit()
+    if req.resolution == "Executed":
+        _email_payment_scheduled(_get_order(db, order_id))
     return {"message": f"Dispute resolved to {req.resolution}.", "chain": chain_result}
 
 

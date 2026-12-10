@@ -1,6 +1,8 @@
 // src/pages/Complaints.tsx
 import { PageLoader, EmptyArt } from "@/components/States";
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
+import TicketDetailModal from "@/components/TicketDetailModal";
 import { CheckCircle2, AlertTriangle, Mic, X, Loader2 } from "lucide-react";
 import { Complaint, getComplaints, resolveComplaint } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
@@ -32,6 +34,16 @@ const Complaints = () => {
   const [resolving, setResolving] = useState<Complaint | null>(null);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
+  // A notification's Review button links here with ?ticket=<id>: open it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const id = searchParams.get("ticket");
+    if (id) {
+      setViewing(id);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const load = useCallback(async () => {
     try {
@@ -92,8 +104,9 @@ const Complaints = () => {
         <Mic size={16} className="text-primary mt-0.5 flex-shrink-0" />
         <p className="text-xs text-muted-foreground">
           Complaints are submitted by customers through <strong className="text-foreground">VEMA</strong> (voice or
-          chat, Customer Portal) or logged manually by a Customer Representative. Medium/critical tickets are
-          auto-escalated and reminded every 30/15 minutes until resolved.
+          chat, Customer Portal) or logged manually by a Customer Representative. Small and medium tickets go to
+          Customer Representatives, critical ones to Representatives and Admin. Unresolved tickets send
+          reminders every 45 / 30 / 15 minutes (small / medium / critical).
         </p>
       </div>
 
@@ -152,12 +165,20 @@ const Complaints = () => {
                   {c.customer_name ? ` · ${c.customer_name}` : ""}
                 </p>
               </div>
-              <button
-                onClick={() => setResolving(c)}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium btn-navy flex-shrink-0"
-              >
-                <CheckCircle2 size={14} /> Resolve
-              </button>
+              <div className="flex gap-2 flex-shrink-0">
+                <button
+                  onClick={() => setViewing(c.id)}
+                  className="px-4 py-2 text-xs font-medium border border-border rounded-full hover:bg-muted/40"
+                >
+                  View
+                </button>
+                <button
+                  onClick={() => setResolving(c)}
+                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium btn-navy"
+                >
+                  <CheckCircle2 size={14} /> Resolve
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -234,6 +255,9 @@ const Complaints = () => {
             </button>
           </div>
         </div></ModalPortal>
+      )}
+      {viewing && (
+        <TicketDetailModal ticketId={viewing} onClose={() => setViewing(null)} onUpdated={load} canEscalate={false} />
       )}
     </div>
   );
